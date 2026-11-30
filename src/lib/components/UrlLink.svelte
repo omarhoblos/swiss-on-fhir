@@ -42,8 +42,10 @@
     target="_blank"
     rel="noopener noreferrer"
     class={className}
-    onclick={(event) => event.stopPropagation()}>{value}</a
+    onclick={(event) => event.stopPropagation()}
   >
+    {value}
+  </a>
 {:else}
   {value}
 {/if}

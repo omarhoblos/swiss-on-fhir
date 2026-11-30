@@ -610,9 +610,9 @@
         {/if}
         {#if response?.credentialsWithheld}
           <p class="text-warning text-xs">
-            Not sent: your <span class="font-mono"
-              >{response.credentialsWithheld.headers.join(', ')}</span
-            >
+            Not sent: your <span class="font-mono">
+              {response.credentialsWithheld.headers.join(', ')}
+            </span>
             {response.credentialsWithheld.headers.length === 1 ? 'header' : 'headers'}, because
             <span class="font-mono">{response.credentialsWithheld.origin}</span> is not the FHIR base.
           </p>
@@ -883,9 +883,9 @@
                 {/each}
                 {#if session.isAuthenticated}
                   <p>
-                    <a class="underline" href="/"
-                      >Compare what was requested with what was granted</a
-                    >.
+                    <a class="underline" href="/">
+                      Compare what was requested with what was granted
+                    </a>.
                   </p>
                 {/if}
               </div>

@@ -179,9 +179,9 @@
               class="hover:bg-surface-2 focus:bg-surface-2 flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs
                 {env.id === config.activeEnvironmentId ? 'text-primary font-medium' : ''}"
             >
-              <span class="w-3 shrink-0" aria-hidden="true"
-                >{env.id === config.activeEnvironmentId ? '✓' : ''}</span
-              >
+              <span class="w-3 shrink-0" aria-hidden="true">
+                {env.id === config.activeEnvironmentId ? '✓' : ''}
+              </span>
               <span class="min-w-0 flex-1 truncate">{env.name}</span>
               <span
                 class="border-border-control text-fg-muted shrink-0 rounded border px-1 text-[10px]"

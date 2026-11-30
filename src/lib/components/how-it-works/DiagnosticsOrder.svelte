@@ -91,8 +91,10 @@
       refY="5"
       markerWidth="7"
       markerHeight="7"
-      orient="auto"><path class="ha" d="M0 0 L10 5 L0 10 z" /></marker
+      orient="auto"
     >
+      <path class="ha" d="M0 0 L10 5 L0 10 z" />
+    </marker>
     <marker
       id="s8m"
       viewBox="0 0 10 10"
@@ -100,8 +102,10 @@
       refY="5"
       markerWidth="7"
       markerHeight="7"
-      orient="auto"><path class="hm" d="M0 0 L10 5 L0 10 z" /></marker
+      orient="auto"
     >
+      <path class="hm" d="M0 0 L10 5 L0 10 z" />
+    </marker>
   </defs>
 
   {#each stages as stage, i (stage.key)}
@@ -113,13 +117,13 @@
       height="72"
       rx="6"
     />
-    <text class="t {BOX[stage.key].text}" x={x(i) + boxWidth / 2} y="48" text-anchor="middle"
-      >{stage.title}</text
-    >
+    <text class="t {BOX[stage.key].text}" x={x(i) + boxWidth / 2} y="48" text-anchor="middle">
+      {stage.title}
+    </text>
     <text class="m" x={x(i) + boxWidth / 2} y="66" text-anchor="middle">{SUBTITLE[stage.key]}</text>
-    <text class="cs" x={x(i) + boxWidth / 2} y="84" text-anchor="middle"
-      >{stage.count} {stage.count === 1 ? 'check' : 'checks'}</text
-    >
+    <text class="cs" x={x(i) + boxWidth / 2} y="84" text-anchor="middle">
+      {`${stage.count} ${stage.count === 1 ? 'check' : 'checks'}`}
+    </text>
     {#if i < stages.length - 1}
       <path class="la" d="M{x(i) + boxWidth} 60 H{x(i + 1) - 4}" marker-end="url(#s8a)" />
     {/if}
@@ -139,8 +143,8 @@
 
     <rect class="box dash" x="560" y="140" width="364" height="62" rx="6" />
     <text class="c" x="742" y="166" text-anchor="middle">{example.id}</text>
-    <text class="m" x="742" y="186" text-anchor="middle"
-      >skipped: needs {example.dependsOn![0]}</text
-    >
+    <text class="m" x="742" y="186" text-anchor="middle">
+      skipped: needs {example.dependsOn![0]}
+    </text>
   {/if}
 </svg>

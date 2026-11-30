@@ -28,16 +28,20 @@
       refY="5"
       markerWidth="7"
       markerHeight="7"
-      orient="auto"><path class="ha" d="M0 0 L10 5 L0 10 z" /></marker
+      orient="auto"
     >
+      <path class="ha" d="M0 0 L10 5 L0 10 z" />
+    </marker>
   </defs>
   <rect class="box" x="16" y="16" width="520" height="38" rx="6" />
   <circle class="step" cx="38" cy="35" r="10" /><text
     class="stepn"
     x="38"
     y="39"
-    text-anchor="middle">1</text
+    text-anchor="middle"
   >
+    1
+  </text>
   <text class="c" x="60" y="40">smart-configuration</text>
   <text class="cs" x="236" y="40">&#123;FHIR base&#125;/.well-known/smart-configuration</text>
 
@@ -46,8 +50,10 @@
     class="stepn"
     x="38"
     y="85"
-    text-anchor="middle">2</text
+    text-anchor="middle"
   >
+    2
+  </text>
   <text class="c" x="60" y="86">openid-configuration</text>
   <text class="cs" x="236" y="86">&#123;issuer&#125;/.well-known/openid-configuration</text>
 
@@ -56,8 +62,10 @@
     class="stepn"
     x="38"
     y="131"
-    text-anchor="middle">3</text
+    text-anchor="middle"
   >
+    3
+  </text>
   <text class="c" x="60" y="132">capability-statement</text>
   <text class="cs" x="236" y="132">&#123;FHIR base&#125;/metadata, SMART 1.0 extension</text>
 

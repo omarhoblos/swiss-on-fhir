@@ -337,8 +337,9 @@
         <div class="mt-2 space-y-2">
           <ul class="text-fg-muted list-disc space-y-0.5 pl-5 text-xs">
             <li>
-              A private JWK or PKCS#8 PEM (<code class="font-mono">-----BEGIN PRIVATE KEY-----</code
-              >)
+              A private JWK or PKCS#8 PEM (<code class="font-mono">
+                -----BEGIN PRIVATE KEY-----
+              </code>)
             </li>
             <li>RSA of 2048 bits or more signs RS384; EC P-384 signs ES384</li>
             <li>Stored non-extractable; the pasted text is not kept</li>

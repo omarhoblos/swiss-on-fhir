@@ -206,9 +206,9 @@
                   view only. Download it before reloading.
                 </span>
               {:else if canPersistLog()}
-                Survives a reload and the OAuth redirect. <strong
-                  >Only the redacted form is stored</strong
-                >; turning redaction off affects only this view and downloads.
+                Survives a reload and the OAuth redirect. <strong>
+                  Only the redacted form is stored
+                </strong>; turning redaction off affects only this view and downloads.
               {:else}
                 This browser blocks storage here, so the log lasts for this page view only.
               {/if}

@@ -28,8 +28,10 @@
       refY="5"
       markerWidth="7"
       markerHeight="7"
-      orient="auto"><path class="ha" d="M0 0 L10 5 L0 10 z" /></marker
+      orient="auto"
     >
+      <path class="ha" d="M0 0 L10 5 L0 10 z" />
+    </marker>
     <marker
       id="s4m"
       viewBox="0 0 10 10"
@@ -37,8 +39,10 @@
       refY="5"
       markerWidth="7"
       markerHeight="7"
-      orient="auto"><path class="hm" d="M0 0 L10 5 L0 10 z" /></marker
+      orient="auto"
     >
+      <path class="hm" d="M0 0 L10 5 L0 10 z" />
+    </marker>
     <marker
       id="s4s"
       viewBox="0 0 10 10"
@@ -46,8 +50,10 @@
       refY="5"
       markerWidth="7"
       markerHeight="7"
-      orient="auto"><path class="hs" d="M0 0 L10 5 L0 10 z" /></marker
+      orient="auto"
     >
+      <path class="hs" d="M0 0 L10 5 L0 10 z" />
+    </marker>
   </defs>
 
   <!-- lane heads -->
@@ -70,8 +76,10 @@
     class="stepn"
     x="22"
     y="96"
-    text-anchor="middle">1</text
+    text-anchor="middle"
   >
+    1
+  </text>
   <text class="cs" x="160" y="86">GET smart-configuration, /metadata</text>
   <path class="la" d="M150 94 H836" marker-end="url(#s4a)" />
   <text class="cs" x="160" y="120">GET openid-configuration</text>
@@ -84,8 +92,10 @@
     class="stepn"
     x="22"
     y="216"
-    text-anchor="middle">2</text
+    text-anchor="middle"
   >
+    2
+  </text>
   <text class="cs" x="160" y="206">save verifier, state, nonce, snapshot</text>
   <path class="ls" d="M150 214 H404" marker-end="url(#s4s)" />
   <text class="cs" x="160" y="231">state and nonce: 16 random bytes each</text>
@@ -95,8 +105,10 @@
     class="stepn"
     x="22"
     y="262"
-    text-anchor="middle">3</text
+    text-anchor="middle"
   >
+    3
+  </text>
   <text class="cs" x="160" y="252">navigate to /authorize: S256 challenge, state, nonce, aud</text>
   <path class="ln dash" d="M150 260 H634" marker-end="url(#s4m)" />
   <rect class="box-e" x="568" y="276" width="144" height="32" rx="6" />
@@ -107,8 +119,10 @@
     class="stepn"
     x="22"
     y="344"
-    text-anchor="middle">4</text
+    text-anchor="middle"
   >
+    4
+  </text>
   <text class="cs" x="630" y="334" text-anchor="end">302 to /callback?code, state, iss</text>
   <path class="ln dash" d="M640 342 H156" marker-end="url(#s4m)" />
 
@@ -117,8 +131,10 @@
     class="stepn"
     x="22"
     y="390"
-    text-anchor="middle">5</text
+    text-anchor="middle"
   >
+    5
+  </text>
   <text class="cs" x="160" y="380">find the launch by state, mark it "exchanging"</text>
   <path class="ls" d="M150 388 H404" marker-end="url(#s4s)" />
 
@@ -127,8 +143,10 @@
     class="stepn"
     x="22"
     y="436"
-    text-anchor="middle">6</text
+    text-anchor="middle"
   >
+    6
+  </text>
   <text class="cs" x="160" y="426">POST /token: code + code_verifier</text>
   <path class="la" d="M150 434 H634" marker-end="url(#s4a)" />
   <text class="cs" x="630" y="460" text-anchor="end">access, ID and refresh tokens</text>
@@ -139,8 +157,10 @@
     class="stepn"
     x="22"
     y="512"
-    text-anchor="middle">7</text
+    text-anchor="middle"
   >
+    7
+  </text>
   <rect class="box-a" x="40" y="492" width="250" height="80" rx="6" />
   <text class="t" x="54" y="513">Checks, reported not enforced</text>
   <text class="m" x="54" y="531">iss on the redirect (RFC 9207)</text>
@@ -154,8 +174,10 @@
     class="stepn"
     x="22"
     y="604"
-    text-anchor="middle">8</text
+    text-anchor="middle"
   >
+    8
+  </text>
   <text class="cs" x="160" y="594">store the session, open the Session page</text>
   <path class="ls" d="M150 602 H404" marker-end="url(#s4s)" />
 </svg>

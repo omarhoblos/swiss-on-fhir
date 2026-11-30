@@ -229,9 +229,9 @@
     {:else}
       <div class="flex flex-wrap gap-1.5" data-testid="frame-ancestors">
         {#each config.frameAncestors as source (source)}
-          <code class="bg-bg border-border rounded border px-2 py-1 font-mono text-sm"
-            >{source}</code
-          >
+          <code class="bg-bg border-border rounded border px-2 py-1 font-mono text-sm">
+            {source}
+          </code>
         {/each}
       </div>
       <p class="text-fg-muted mt-2 text-xs">

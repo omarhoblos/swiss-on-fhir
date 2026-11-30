@@ -28,8 +28,10 @@
       refY="5"
       markerWidth="7"
       markerHeight="7"
-      orient="auto-start-reverse"><path class="ha" d="M0 0 L10 5 L0 10 z" /></marker
+      orient="auto-start-reverse"
     >
+      <path class="ha" d="M0 0 L10 5 L0 10 z" />
+    </marker>
     <marker
       id="s1m"
       viewBox="0 0 10 10"
@@ -37,8 +39,10 @@
       refY="5"
       markerWidth="7"
       markerHeight="7"
-      orient="auto-start-reverse"><path class="hm" d="M0 0 L10 5 L0 10 z" /></marker
+      orient="auto-start-reverse"
     >
+      <path class="hm" d="M0 0 L10 5 L0 10 z" />
+    </marker>
   </defs>
 
   <!-- container -->
@@ -99,9 +103,9 @@
   <text class="m" x="364" y="374">every HTTP request goes through here</text>
 
   <rect class="box-s" x="280" y="398" width="408" height="30" rx="6" />
-  <text class="m" x="484" y="418" text-anchor="middle"
-    >Browser storage: sessionStorage · localStorage · IndexedDB</text
-  >
+  <text class="m" x="484" y="418" text-anchor="middle">
+    Browser storage: sessionStorage · localStorage · IndexedDB
+  </text>
 
   <!-- servers -->
   <rect class="zone" x="752" y="40" width="172" height="400" rx="10" />

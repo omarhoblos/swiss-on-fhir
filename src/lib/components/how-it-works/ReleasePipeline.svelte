@@ -28,8 +28,10 @@
       refY="5"
       markerWidth="7"
       markerHeight="7"
-      orient="auto"><path class="ha" d="M0 0 L10 5 L0 10 z" /></marker
+      orient="auto"
     >
+      <path class="ha" d="M0 0 L10 5 L0 10 z" />
+    </marker>
   </defs>
   <rect class="box" x="16" y="66" width="140" height="56" rx="6" />
   <text class="c" x="86" y="90" text-anchor="middle">git tag v3.x.y</text>

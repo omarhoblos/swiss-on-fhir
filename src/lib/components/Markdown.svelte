@@ -47,8 +47,10 @@
 
 {#snippet line(tokens: Inline[])}{#each tokens as token, i (i)}<svelte:element
       this={TAGS[token.kind]}
-      class={CLASSES[token.kind]}>{token.value}</svelte:element
-    >{/each}{/snippet}
+      class={CLASSES[token.kind]}
+    >
+      {token.value}
+    </svelte:element>{/each}{/snippet}
 
 {#if inline}
   {@render line(spans)}

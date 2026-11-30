@@ -261,9 +261,9 @@
   {#if session.isAuthenticated}
     <Alert severity="info" title="You already have an active session">
       <p>
-        Starting a new launch will replace it. <a class="underline" href="/"
-          >View the current session</a
-        >.
+        Starting a new launch will replace it. <a class="underline" href="/">
+          View the current session
+        </a>.
       </p>
     </Alert>
   {/if}
@@ -403,8 +403,10 @@
           <dd class="mt-1">
             <code
               class="bg-bg border-border block rounded border p-2 font-mono text-[11px] break-all"
-              data-testid="launch-url">{launchUrl}</code
+              data-testid="launch-url"
             >
+              {launchUrl}
+            </code>
             <p class="text-fg-muted mt-1">
               Give this to the EHR as the app&rsquo;s launch URL. It adds
               <code class="font-mono">iss</code> and <code class="font-mono">launch</code>.
@@ -414,15 +416,17 @@
         <div>
           <div class="flex items-center gap-2">
             <dt class="text-sm font-medium">Redirect URI</dt>
-            <span class="ml-auto"
-              ><CopyButton value={config.redirectUri} label="Copy redirect URI" /></span
-            >
+            <span class="ml-auto">
+              <CopyButton value={config.redirectUri} label="Copy redirect URI" />
+            </span>
           </div>
           <dd class="mt-1">
             <code
               class="bg-bg border-border block rounded border p-2 font-mono text-[11px] break-all"
-              data-testid="redirect-uri">{config.redirectUri}</code
+              data-testid="redirect-uri"
             >
+              {config.redirectUri}
+            </code>
             <p class="text-fg-muted mt-1">
               Register this on the client, with the <code class="font-mono">launch</code> scope.
             </p>
