@@ -92,9 +92,9 @@
             : 'Standalone and EHR'}
         </span>
       {/if}
-      <span class="text-fg-muted mt-0.5 block text-xs"
-        ><Markdown text={check.summary} inline /></span
-      >
+      <span class="text-fg-muted mt-0.5 block text-xs">
+        <Markdown text={check.summary} inline />
+      </span>
     </span>
     {#if check.durationMs > 0}
       <span class="text-fg-muted shrink-0 font-mono text-[10px]">{check.durationMs}ms</span>

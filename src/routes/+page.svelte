@@ -360,9 +360,9 @@
 
         {#if session.context?.needPatientBanner !== undefined}
           <p class="text-fg-muted mt-2 text-xs">
-            need_patient_banner: <span class="font-mono"
-              >{String(session.context.needPatientBanner)}</span
-            >
+            need_patient_banner: <span class="font-mono">
+              {String(session.context.needPatientBanner)}
+            </span>
           </p>
         {/if}
       {/if}

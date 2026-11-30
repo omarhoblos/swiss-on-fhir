@@ -28,8 +28,10 @@
       refY="5"
       markerWidth="7"
       markerHeight="7"
-      orient="auto"><path class="ha" d="M0 0 L10 5 L0 10 z" /></marker
+      orient="auto"
     >
+      <path class="ha" d="M0 0 L10 5 L0 10 z" />
+    </marker>
     <marker
       id="s2m"
       viewBox="0 0 10 10"
@@ -37,14 +39,16 @@
       refY="5"
       markerWidth="7"
       markerHeight="7"
-      orient="auto"><path class="hm" d="M0 0 L10 5 L0 10 z" /></marker
+      orient="auto"
     >
+      <path class="hm" d="M0 0 L10 5 L0 10 z" />
+    </marker>
   </defs>
 
   <path class="ln" d="M26 246 V34" marker-end="url(#s2m)" />
-  <text class="m" transform="translate(16 140) rotate(-90)" text-anchor="middle"
-    >higher layer wins, per field</text
-  >
+  <text class="m" transform="translate(16 140) rotate(-90)" text-anchor="middle">
+    higher layer wins, per field
+  </text>
 
   <rect class="box" x="48" y="22" width="552" height="46" rx="6" />
   <text class="c" x="64" y="50">launch</text>

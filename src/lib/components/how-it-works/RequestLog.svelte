@@ -28,8 +28,10 @@
       refY="5"
       markerWidth="7"
       markerHeight="7"
-      orient="auto-start-reverse"><path class="ha" d="M0 0 L10 5 L0 10 z" /></marker
+      orient="auto-start-reverse"
     >
+      <path class="ha" d="M0 0 L10 5 L0 10 z" />
+    </marker>
     <marker
       id="s6m"
       viewBox="0 0 10 10"
@@ -37,8 +39,10 @@
       refY="5"
       markerWidth="7"
       markerHeight="7"
-      orient="auto"><path class="hm" d="M0 0 L10 5 L0 10 z" /></marker
+      orient="auto"
     >
+      <path class="hm" d="M0 0 L10 5 L0 10 z" />
+    </marker>
     <marker
       id="s6e"
       viewBox="0 0 10 10"
@@ -46,25 +50,27 @@
       refY="5"
       markerWidth="7"
       markerHeight="7"
-      orient="auto-start-reverse"><path class="he" d="M0 0 L10 5 L0 10 z" /></marker
+      orient="auto-start-reverse"
     >
+      <path class="he" d="M0 0 L10 5 L0 10 z" />
+    </marker>
   </defs>
 
-  <rect class="box" x="16" y="70" width="180" height="32" rx="6" /><text class="c" x="30" y="91"
-    >auth/flow.ts</text
-  >
-  <rect class="box" x="16" y="110" width="180" height="32" rx="6" /><text class="c" x="30" y="131"
-    >session store</text
-  >
-  <rect class="box" x="16" y="150" width="180" height="32" rx="6" /><text class="c" x="30" y="171"
-    >diagnostics store</text
-  >
-  <rect class="box" x="16" y="190" width="180" height="32" rx="6" /><text class="c" x="30" y="211"
-    >fhir/client</text
-  >
-  <rect class="box" x="16" y="230" width="180" height="32" rx="6" /><text class="c" x="30" y="251"
-    >BackendServices</text
-  >
+  <rect class="box" x="16" y="70" width="180" height="32" rx="6" /><text class="c" x="30" y="91">
+    auth/flow.ts
+  </text>
+  <rect class="box" x="16" y="110" width="180" height="32" rx="6" /><text class="c" x="30" y="131">
+    session store
+  </text>
+  <rect class="box" x="16" y="150" width="180" height="32" rx="6" /><text class="c" x="30" y="171">
+    diagnostics store
+  </text>
+  <rect class="box" x="16" y="190" width="180" height="32" rx="6" /><text class="c" x="30" y="211">
+    fhir/client
+  </text>
+  <rect class="box" x="16" y="230" width="180" height="32" rx="6" /><text class="c" x="30" y="251">
+    BackendServices
+  </text>
 
   <path class="ln" d="M196 86 H222 V246 H196 M196 126 H222 M196 166 H222 M196 206 H222" />
   <path class="la" d="M222 166 H246" marker-end="url(#s6a)" />

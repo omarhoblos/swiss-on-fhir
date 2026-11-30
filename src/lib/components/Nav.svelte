@@ -99,8 +99,9 @@
   <div class="mx-auto flex max-w-6xl items-center gap-1 px-4 py-2">
     <span
       class="text-primary mr-4 min-w-0 truncate text-xl font-semibold tracking-tight lg:text-[3em] lg:leading-tight"
-      >Swiss on FHIR</span
     >
+      Swiss on FHIR
+    </span>
 
     <div class="hidden items-center gap-1 md:flex">
       {#each items as item (item.href)}

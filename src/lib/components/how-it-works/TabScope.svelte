@@ -28,8 +28,10 @@
       refY="5"
       markerWidth="7"
       markerHeight="7"
-      orient="auto"><path class="hm" d="M0 0 L10 5 L0 10 z" /></marker
+      orient="auto"
     >
+      <path class="hm" d="M0 0 L10 5 L0 10 z" />
+    </marker>
   </defs>
 
   <rect class="zone" x="16" y="16" width="360" height="268" rx="10" />

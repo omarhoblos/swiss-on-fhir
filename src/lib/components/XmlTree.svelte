@@ -79,10 +79,12 @@
 
 {#snippet tag(close: boolean)}
   {#if element}
-    <span class="text-fg-muted">&lt;</span><span class="text-json-key">{element.name}</span
-    >{#each element.attributes as [name, value] (name)}
-      <span class="text-fg-muted">{` ${name}=`}</span><span class="text-json-string">"{value}"</span
-      >{/each}<span class="text-fg-muted">{close ? '/>' : '>'}</span>
+    <span class="text-fg-muted">&lt;</span><span class="text-json-key">
+      {element.name}
+    </span>{#each element.attributes as [name, value] (name)}
+      <span class="text-fg-muted">{` ${name}=`}</span><span class="text-json-string">
+        "{value}"
+      </span>{/each}<span class="text-fg-muted">{close ? '/>' : '>'}</span>
   {/if}
 {/snippet}
 
@@ -130,9 +132,11 @@
     <span class="w-3 shrink-0"></span>
     <span class="min-w-0 break-all">
       {#if only?.kind === 'text'}
-        {@render tag(false)}<span class="text-fg">{only.text}</span><span class="text-fg-muted"
-          >&lt;/</span
-        ><span class="text-json-key">{element.name}</span><span class="text-fg-muted">&gt;</span>
+        {@render tag(false)}<span class="text-fg">{only.text}</span><span class="text-fg-muted">
+          &lt;/
+        </span><span class="text-json-key">{element.name}</span><span class="text-fg-muted">
+          &gt;
+        </span>
       {:else}
         {@render tag(true)}
       {/if}

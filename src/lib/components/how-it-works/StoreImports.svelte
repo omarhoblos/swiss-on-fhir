@@ -28,8 +28,10 @@
       refY="5"
       markerWidth="7"
       markerHeight="7"
-      orient="auto"><path class="hm" d="M0 0 L10 5 L0 10 z" /></marker
+      orient="auto"
     >
+      <path class="hm" d="M0 0 L10 5 L0 10 z" />
+    </marker>
     <marker
       id="s0a"
       viewBox="0 0 10 10"
@@ -37,8 +39,10 @@
       refY="5"
       markerWidth="7"
       markerHeight="7"
-      orient="auto"><path class="ha" d="M0 0 L10 5 L0 10 z" /></marker
+      orient="auto"
     >
+      <path class="ha" d="M0 0 L10 5 L0 10 z" />
+    </marker>
   </defs>
 
   <rect class="box" x="300" y="16" width="340" height="48" rx="6" />
@@ -74,8 +78,9 @@
   <text class="m" x="511" y="270" text-anchor="middle">settings</text>
   <rect class="box-a" x="172" y="296" width="398" height="44" rx="6" />
   <text class="c ta" x="186" y="323">tabs</text>
-  <text class="m" x="236" y="323">tab id, label, channel · imported by session and exchangeLog</text
-  >
+  <text class="m" x="236" y="323">
+    tab id, label, channel · imported by session and exchangeLog
+  </text>
   <path class="la" d="M150 256 H168" marker-end="url(#s0a)" />
   <path class="la" d="M290 256 H308" marker-end="url(#s0a)" />
   <path class="la" d="M430 256 H448" marker-end="url(#s0a)" />

@@ -1384,8 +1384,9 @@ npm run dev</code
           <tbody>
             {#each sourceMap as row (row.dir)}
               <tr class="border-border border-t align-top">
-                <td class="text-primary px-3 py-2 font-mono text-xs whitespace-nowrap">{row.dir}</td
-                >
+                <td class="text-primary px-3 py-2 font-mono text-xs whitespace-nowrap">
+                  {row.dir}
+                </td>
                 <td class="px-3 py-2">{row.owns}</td>
                 <td class="px-3 py-2 font-mono text-xs">
                   {#each row.start as file (file)}<span class="block">{file}</span>{/each}
@@ -1457,9 +1458,9 @@ npm run dev</code
           <tbody>
             {#each fixtures as row (row.name)}
               <tr class="border-border border-t align-top">
-                <td class="text-primary px-3 py-2 font-mono text-xs whitespace-nowrap"
-                  >{row.name}</td
-                >
+                <td class="text-primary px-3 py-2 font-mono text-xs whitespace-nowrap">
+                  {row.name}
+                </td>
                 <td class="px-3 py-2">{row.what}</td>
               </tr>
             {/each}

@@ -165,9 +165,9 @@
       {@const selected = tab.id === requestTabs.selected?.id}
       {#if renaming === tab.id}
         <div class="border-primary bg-surface flex min-w-40 flex-col border-b-2 px-3 py-1.5">
-          <span class="text-fg-muted truncate text-[11px]"
-            >{environmentName(tab.environmentId)}</span
-          >
+          <span class="text-fg-muted truncate text-[11px]">
+            {environmentName(tab.environmentId)}
+          </span>
           <input
             bind:this={nameInput}
             bind:value={draftName}
