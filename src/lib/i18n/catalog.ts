@@ -16,7 +16,7 @@
 
 import { PSEUDO_LOCALE, LOCALES, type Locale } from './locales';
 import { en } from './messages/en';
-import type { Catalog, Message, MessageKey } from './types';
+import type { Catalog, Message } from './types';
 
 /**
  * Translations, served as /locales/<language>.json and read when the app
@@ -31,12 +31,24 @@ import type { Catalog, Message, MessageKey } from './types';
  * checked against the English one. A wrong message is left out and reported
  * on the Config page; it never takes the others with it. Text is only ever
  * shown as text, and where a link goes is decided in the code.
+ *
+ * The documentation page has files of its own, read the same way: see
+ * docs.svelte.ts.
  */
 export const LOCALES_PATH = '/locales';
 const MAX_CATALOG_LENGTH = 1_000_000;
 
-export interface LoadedCatalog {
-  catalog: Catalog;
+/** Which set of files: the interface's, or the documentation's `-docs` ones. */
+export interface CatalogFiles {
+  suffix: string;
+  /** The English text every file is checked against. */
+  source: Readonly<Record<string, Message>>;
+}
+
+const INTERFACE: CatalogFiles = { suffix: '', source: en };
+
+export interface LoadedCatalog<C = Catalog> {
+  catalog: C;
   /** What is wrong with the file or its messages, in English. */
   problems: string[];
 }
@@ -81,8 +93,12 @@ function messageProblem(source: Message, value: unknown): string | null {
   return null;
 }
 
-export function parseCatalog(text: string, path: string): LoadedCatalog {
-  const refuse = (why: string) => ({ catalog: {}, problems: [`${path} ${why}`] });
+export function parseCatalog<C = Catalog>(
+  text: string,
+  path: string,
+  source: CatalogFiles['source'] = en
+): LoadedCatalog<C> {
+  const refuse = (why: string) => ({ catalog: {} as C, problems: [`${path} ${why}`] });
   if (text.length > MAX_CATALOG_LENGTH) {
     return refuse(`is ${text.length} characters long; the limit is ${MAX_CATALOG_LENGTH}.`);
   }
@@ -100,47 +116,48 @@ export function parseCatalog(text: string, path: string): LoadedCatalog {
   const kept = Object.entries(parsed).filter(([key, value]) => {
     // Translation tools export an empty string for a message not written yet.
     if (value === '') return false;
-    const problem = Object.hasOwn(en, key)
-      ? messageProblem(en[key as MessageKey], value)
-      : 'is not a message Swiss has';
+    const english = Object.hasOwn(source, key) ? source[key] : undefined;
+    const problem =
+      english === undefined ? 'is not a message Swiss has' : messageProblem(english, value);
     if (problem) problems.push(`${path}: "${key.slice(0, 80)}" ${problem}.`);
     return problem === null;
   });
-  return { catalog: Object.fromEntries(kept) as Catalog, problems };
+  return { catalog: Object.fromEntries(kept) as C, problems };
 }
 
 /** Reads one language's file. None there, or the app's shell in its place, means no messages. */
-export async function loadCatalog(
+export async function loadCatalog<C = Catalog>(
   locale: Locale,
-  fetchImpl: typeof fetch = fetch
-): Promise<LoadedCatalog> {
-  const path = `${LOCALES_PATH}/${locale}.json`;
-  const none = { catalog: {}, problems: [] };
+  fetchImpl: typeof fetch = fetch,
+  { suffix, source }: CatalogFiles = INTERFACE
+): Promise<LoadedCatalog<C>> {
+  const path = `${LOCALES_PATH}/${locale}${suffix}.json`;
+  const none = (...problems: string[]) => ({ catalog: {} as C, problems });
   try {
     // no-store, as for swiss-env.json: an edited file must apply on reload.
     const response = await fetchImpl(path, { cache: 'no-store' });
-    if (response.status === 404) return none;
-    if (!response.ok) {
-      return { catalog: {}, problems: [`${path} returned HTTP ${response.status}.`] };
-    }
+    if (response.status === 404) return none();
+    if (!response.ok) return none(`${path} returned HTTP ${response.status}.`);
     const text = await response.text();
-    if (/^\s*</.test(text)) return none;
-    return parseCatalog(text, path);
+    if (/^\s*</.test(text)) return none();
+    return parseCatalog<C>(text, path, source);
   } catch (cause) {
     const why = cause instanceof Error ? cause.message : String(cause);
-    return { catalog: {}, problems: [`${path} could not be read: ${why}`] };
+    return none(`${path} could not be read: ${why}`);
   }
 }
 
-export type LoadedCatalogs = Partial<Record<Locale, LoadedCatalog>>;
+export type LoadedCatalogs<C = Catalog> = Partial<Record<Locale, LoadedCatalog<C>>>;
 
-export async function loadCatalogs(fetchImpl: typeof fetch = fetch): Promise<LoadedCatalogs> {
+export async function loadCatalogs<C = Catalog>(
+  fetchImpl: typeof fetch = fetch,
+  files: CatalogFiles = INTERFACE
+): Promise<LoadedCatalogs<C>> {
   const locales = (Object.keys(LOCALES) as Locale[]).filter((locale) => locale !== PSEUDO_LOCALE);
-  return Object.fromEntries(
-    await Promise.all(
-      locales.map(async (locale) => [locale, await loadCatalog(locale, fetchImpl)] as const)
-    )
+  const loaded = locales.map(
+    async (locale) => [locale, await loadCatalog<C>(locale, fetchImpl, files)] as const
   );
+  return Object.fromEntries(await Promise.all(loaded)) as LoadedCatalogs<C>;
 }
 
 /** How much of the interface a catalog covers, from 0 to 1. */

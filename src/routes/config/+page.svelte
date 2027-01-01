@@ -26,6 +26,7 @@
   import ConfigField from '#lib/components/ConfigField.svelte';
   import EnvironmentsCard from '#lib/components/EnvironmentsCard.svelte';
   import ImportExportCard from '#lib/components/ImportExportCard.svelte';
+  import TranslationProblems from '#lib/components/TranslationProblems.svelte';
   import Alert from '#lib/components/ui/Alert.svelte';
   import Card from '#lib/components/ui/Card.svelte';
   import CopyButton from '#lib/components/ui/CopyButton.svelte';
@@ -41,9 +42,6 @@
     'tokenStorage',
     'redactSecrets'
   ]);
-
-  /** A file for another version of Swiss could be wrong in every line. */
-  const MAX_TRANSLATION_PROBLEMS = 20;
 
   const KEY_SOURCES = {
     generated: 'config.keyGenerated',
@@ -98,23 +96,7 @@
     </Alert>
   {/if}
 
-  {#if i18n.problems.length > 0}
-    <Alert severity="warning" title={t('config.translationProblems')}>
-      <p>{t('config.translationProblemsNote')}</p>
-      <ul class="mt-2 list-inside list-disc space-y-0.5">
-        {#each i18n.problems.slice(0, MAX_TRANSLATION_PROBLEMS) as problem, i (i)}
-          <li class="wrap-anywhere">{problem}</li>
-        {/each}
-      </ul>
-      {#if i18n.problems.length > MAX_TRANSLATION_PROBLEMS}
-        <p class="mt-2">
-          {t('config.translationProblemsMore', {
-            count: i18n.problems.length - MAX_TRANSLATION_PROBLEMS
-          })}
-        </p>
-      {/if}
-    </Alert>
-  {/if}
+  <TranslationProblems problems={i18n.problems} />
 
   {#if config.deploymentServesSecrets || config.deploymentServesKeys}
     <Alert severity="warning" title={t('config.filePlaintext')}>

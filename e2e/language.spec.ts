@@ -16,6 +16,7 @@
 
 import type { Page } from '@playwright/test';
 import { en } from '../src/lib/i18n/messages/en';
+import enDocs from '../static/locales/en-docs.json' with { type: 'json' };
 import { expect, seedSession, stubDiscovery, test } from './fixtures';
 
 /**
@@ -119,7 +120,15 @@ test.describe('language', () => {
       await seedSession(page);
       await startIn(page, 'en-XA');
       await page.setViewportSize({ width, height: 800 });
-      for (const path of ['/', '/config', '/diagnostics', '/launch', '/fhir', '/callback']) {
+      for (const path of [
+        '/',
+        '/config',
+        '/diagnostics',
+        '/launch',
+        '/fhir',
+        '/callback',
+        '/how-it-works'
+      ]) {
         await page.goto(path);
         await expect(page.locator('main h1'), path).toHaveText(/^\[.*\]$/);
         const overflow = await page.evaluate(
@@ -204,9 +213,54 @@ test.describe('served translations', () => {
 
   test('missing files leave the built-in English', async ({ page }) => {
     await page.route('**/locales/*.json', (route) => route.fulfill({ status: 404 }));
-    await page.goto('/config');
-    await expect(page.getByRole('heading', { name: 'Configuration' })).toBeVisible();
-    await expect(page.getByText('Some translations could not be used')).toHaveCount(0);
+    for (const [path, heading] of [
+      ['/config', 'Configuration'],
+      ['/how-it-works', 'Swiss on FHIR Documentation']
+    ] as const) {
+      await page.goto(path);
+      await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
+      await expect(page.getByText('Some translations could not be used')).toHaveCount(0);
+    }
+  });
+
+  test('the documentation has files of its own, loaded only for its page', async ({ page }) => {
+    const asked: string[] = [];
+    page.on('request', (request) => {
+      if (request.url().includes('-docs.json')) asked.push(request.url());
+    });
+    await serve(page, 'fr-docs', {
+      ...enDocs,
+      'page.title': 'Documentation de Swiss',
+      'shape.clientSideSPAServedBy': 'Application xylophone, servie par nginx'
+    });
+    await page.goto('/');
+    await choose(page, /Français/);
+    expect(asked).toEqual([]);
+
+    await page.locator('footer a[href="/how-it-works"]').click();
+    await expect(page.locator('main h1')).toHaveText('Documentation de Swiss');
+    await expect(page.locator('article')).toHaveAttribute('lang', 'fr');
+
+    // The search follows the language, there and back.
+    const search = page.getByRole('searchbox');
+    const links = page.locator('main nav').getByRole('link');
+    await search.fill('xylophone');
+    await expect(links).toHaveCount(1);
+    await choose(page, /English/);
+    await expect(page.locator('main h1')).toHaveText('Swiss on FHIR Documentation');
+    await expect(links).toHaveCount(0);
+  });
+
+  test('en-docs.json rewords the documentation, and its mistakes are listed there', async ({
+    page
+  }) => {
+    await serve(page, 'en-docs', { 'page.title': 'Our notes', 'page.openFile': 'Open it' });
+    await page.goto('/how-it-works');
+    await expect(page.locator('main h1')).toHaveText('Our notes');
+    await expect(
+      page.getByText(/en-docs\.json: "page\.openFile" is missing \{path\}/)
+    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'The container' })).toBeVisible();
   });
 
   test.describe('in a French browser', () => {

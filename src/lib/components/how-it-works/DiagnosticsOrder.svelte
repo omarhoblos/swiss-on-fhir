@@ -15,6 +15,7 @@
 -->
 
 <script lang="ts">
+  import { d, type DocsKey } from '#lib/i18n/docs.svelte.ts';
   import { ALL_CHECKS } from '#lib/diagnostics/checks/index.ts';
   import { t } from '#lib/i18n/i18n.svelte.ts';
   import { GROUP_LABELS } from '#lib/diagnostics/groups.ts';
@@ -26,14 +27,14 @@
    * checks, which run last whatever group they are filed under. The second
    * row is a real dependency, the first check that declares one.
    */
-  const SUBTITLE: Record<CheckGroup | 'manual', string> = {
-    environment: 'no network needed',
-    discovery: 'documents load?',
-    capabilities: 'request supported?',
-    cors: 'page can reach it?',
-    flow: 'needs a session',
-    permissions: 'needs a session',
-    manual: 'explain what to check'
+  const SUBTITLE: Record<CheckGroup | 'manual', DocsKey> = {
+    environment: 'diagramDiagnosticsOrder.noNetworkNeeded',
+    discovery: 'diagramDiagnosticsOrder.documentsLoad',
+    capabilities: 'diagramDiagnosticsOrder.requestSupported',
+    cors: 'diagramDiagnosticsOrder.pageCanReachIt',
+    flow: 'diagramDiagnosticsOrder.needsASession',
+    permissions: 'diagramDiagnosticsOrder.needsASession',
+    manual: 'diagramDiagnosticsOrder.explainWhatToCheck'
   };
   const BOX: Record<CheckGroup | 'manual', { box: string; text: string }> = {
     environment: { box: 'box-a', text: 'ta' },
@@ -47,7 +48,9 @@
 
   // The groups' titles from the Diagnostics page, shortened where one would
   // not fit its box.
-  const SHORT_TITLE: Partial<Record<CheckGroup, string>> = { cors: 'Cross-origin' };
+  const SHORT_TITLE: Partial<Record<CheckGroup, DocsKey>> = {
+    cors: 'diagramDiagnosticsOrder.crossOrigin'
+  };
 
   const isManual = (id: string) => id.startsWith('manual.');
   const automatic = ALL_CHECKS.filter((check) => !isManual(check.id));
@@ -55,12 +58,12 @@
     [
       ...[...new Set(automatic.map((check) => check.group))].map((group) => ({
         key: group as CheckGroup | 'manual',
-        title: SHORT_TITLE[group] ?? t(GROUP_LABELS[group].title),
+        title: SHORT_TITLE[group] ? d(SHORT_TITLE[group]) : t(GROUP_LABELS[group].title),
         count: automatic.filter((check) => check.group === group).length
       })),
       {
         key: 'manual' as const,
-        title: 'Manual',
+        title: t('checks.manual'),
         count: ALL_CHECKS.filter((check) => isManual(check.id)).length
       }
     ].filter((stage) => stage.count > 0)
@@ -73,13 +76,15 @@
   const boxWidth = $derived((WIDTH - 32 - GAP * (stages.length - 1)) / stages.length);
   const x = (i: number) => 16 + i * (boxWidth + GAP);
 
-  const label = $derived(
-    `Diagnostics runs its checks in a fixed order: ${stages
-      .map((stage) => stage.title)
-      .join(', then ')}. A check that depends on another is skipped, by name, when that one fails${
-      example ? `, for example ${example.id} needs ${example.dependsOn![0]}` : ''
-    }.`
-  );
+  const label = $derived.by(() => {
+    const order = stages.map((stage) => stage.title).join(d('diagramDiagnosticsOrder.then'));
+    if (!example) return d('diagramDiagnosticsOrder.description', { stages: order });
+    return d('diagramDiagnosticsOrder.descriptionExample', {
+      stages: order,
+      check: example.id,
+      needed: example.dependsOn![0]!
+    });
+  });
 </script>
 
 <svg
@@ -125,9 +130,16 @@
     <text class="t {BOX[stage.key].text}" x={x(i) + boxWidth / 2} y="48" text-anchor="middle">
       {stage.title}
     </text>
-    <text class="m" x={x(i) + boxWidth / 2} y="66" text-anchor="middle">{SUBTITLE[stage.key]}</text>
+    <text class="m" x={x(i) + boxWidth / 2} y="66" text-anchor="middle">
+      {d(SUBTITLE[stage.key])}
+    </text>
     <text class="cs" x={x(i) + boxWidth / 2} y="84" text-anchor="middle">
-      {`${stage.count} ${stage.count === 1 ? 'check' : 'checks'}`}
+      {d(
+        stage.count === 1 ? 'diagramDiagnosticsOrder.oneCheck' : 'diagramDiagnosticsOrder.checks',
+        {
+          count: stage.count
+        }
+      )}
     </text>
     {#if i < stages.length - 1}
       <path class="la" d="M{x(i) + boxWidth} 60 H{x(i + 1) - 4}" marker-end="url(#s8a)" />
@@ -135,21 +147,23 @@
   {/each}
 
   {#if example}
-    <text class="t" x="16" y="160">When a check fails,</text>
-    <text class="m" x="16" y="178">the checks that need it</text>
-    <text class="m" x="16" y="194">are skipped, by name</text>
+    <text class="t" x="16" y="160">{d('diagramDiagnosticsOrder.whenACheckFails')}</text>
+    <text class="m" x="16" y="178">{d('diagramDiagnosticsOrder.theChecksThatNeedIt')}</text>
+    <text class="m" x="16" y="194">{d('diagramDiagnosticsOrder.areSkippedByName')}</text>
 
     <rect class="box" x="200" y="140" width="290" height="62" rx="6" />
     <text class="c" x="345" y="166" text-anchor="middle">{example.dependsOn![0]}</text>
-    <text class="m" x="345" y="186" text-anchor="middle">fails</text>
+    <text class="m" x="345" y="186" text-anchor="middle">{d('diagramDiagnosticsOrder.fails')}</text>
 
     <path class="ln dash" d="M490 171 H556" marker-end="url(#s8m)" />
-    <text class="m" x="523" y="162" text-anchor="middle">needed by</text>
+    <text class="m" x="523" y="162" text-anchor="middle">
+      {d('diagramDiagnosticsOrder.neededBy')}
+    </text>
 
     <rect class="box dash" x="560" y="140" width="364" height="62" rx="6" />
     <text class="c" x="742" y="166" text-anchor="middle">{example.id}</text>
     <text class="m" x="742" y="186" text-anchor="middle">
-      skipped: needs {example.dependsOn![0]}
+      {d('diagramDiagnosticsOrder.skippedNeeds', { check: example.dependsOn![0]! })}
     </text>
   {/if}
 </svg>

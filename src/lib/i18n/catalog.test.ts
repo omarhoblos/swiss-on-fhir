@@ -16,6 +16,7 @@
 
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import enDocs from '../../../static/locales/en-docs.json';
 import { loadCatalog, loadCatalogs, parseCatalog, translatedShare } from './catalog';
 import { isLocale } from './locales';
 
@@ -92,6 +93,22 @@ describe('loadCatalog', () => {
     expect(failed.problems[0]).toContain('offline');
   });
 
+  it('reads another set of files, checked against its own English', async () => {
+    const files = { suffix: '-docs', source: { 'a.b': 'See `x`, {name}' } };
+    const asked: unknown[] = [];
+    const { catalog, problems } = await loadCatalog(
+      'fr',
+      async (path) => {
+        asked.push(path);
+        return new Response('{ "a.b": "Voir `x`, {name}", "log.clear": "Effacer" }');
+      },
+      files
+    );
+    expect(asked).toEqual(['/locales/fr-docs.json']);
+    expect(catalog).toEqual({ 'a.b': 'Voir `x`, {name}' });
+    expect(problems).toHaveLength(1);
+  });
+
   it('loads every language but the pseudo one', async () => {
     expect(Object.keys(await loadCatalogs(answering('{}')))).toEqual(['en', 'fr']);
   });
@@ -107,7 +124,9 @@ describe('translatedShare', () => {
 
 describe('the files in static/locales', () => {
   it.each(readdirSync('static/locales'))('%s belongs to a language and has no problems', (file) => {
-    expect(isLocale(file.replace(/\.json$/, ''))).toBe(true);
-    expect(parseCatalog(readFileSync(`static/locales/${file}`, 'utf8'), file).problems).toEqual([]);
+    const [, locale, docs] = /^(.+?)(-docs)?\.json$/.exec(file) ?? [];
+    expect(isLocale(locale)).toBe(true);
+    const text = readFileSync(`static/locales/${file}`, 'utf8');
+    expect(parseCatalog(text, file, docs ? enDocs : undefined).problems).toEqual([]);
   });
 });

@@ -18,19 +18,19 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse } from 'svelte/compiler';
 import { describe, expect, it } from 'vitest';
+import enDocs from '../../../static/locales/en-docs.json';
 import { en } from './messages/en';
 
 const SRC = 'src';
 const files = readdirSync(SRC, { recursive: true, encoding: 'utf8' }).map((f) => join(SRC, f));
 
-/** Pages and components, except the documentation, which is written in English only. */
-const components = files.filter(
-  (file) => file.endsWith('.svelte') && !file.includes('how-it-works')
-);
+/** Pages and components, the documentation's included. */
+const components = files.filter((file) => file.endsWith('.svelte'));
 
 /** Text that is the same in every language: names, and words a protocol defines. */
 const SAME_EVERYWHERE = new Set([
   'Swiss on FHIR',
+  '· Swiss on FHIR',
   'GitHub',
   'LinkedIn',
   'launch',
@@ -46,6 +46,39 @@ const SAME_EVERYWHERE = new Set([
   'RS384',
   'ES384'
 ]);
+
+/**
+ * Names the documentation's diagrams point at: stores, storage, states and
+ * layers, called what the code calls them.
+ */
+const DIAGRAM_NAMES = new Set([
+  'config',
+  'environments',
+  'session',
+  'diagnostics',
+  'endpoints',
+  'tabs',
+  'DEFAULTS',
+  'launch',
+  'overrides',
+  'base',
+  'pending',
+  'exchanging',
+  'consumed',
+  'failed',
+  'smart-configuration',
+  'openid-configuration',
+  'capability-statement',
+  'GET openid-configuration',
+  'GET jwks_uri',
+  'git tag v3.x.y',
+  'Web Locks',
+  'Docker Hub',
+  'CI'
+]);
+
+/** Paths, calls and identifiers: every word has a code character or a capital inside it. */
+const isCode = (text: string) => text.split(' ').every((word) => /[./()?=*]|[a-z][A-Z]/.test(word));
 
 /** Attributes, and component props, whose value someone reads. */
 const READ_ATTRIBUTES = new Set([
@@ -66,9 +99,12 @@ const isNode = (value: unknown): value is Node =>
 /** Words written straight into the markup of a component. */
 function writtenText(source: string): string[] {
   const found: string[] = [];
+  let inDiagram = false;
   const keep = (data: unknown) => {
     const text = String(data).replace(/\s+/g, ' ').trim();
-    if (/\p{L}{2}/u.test(text) && !SAME_EVERYWHERE.has(text)) found.push(text);
+    if (!/\p{L}{2}/u.test(text) || SAME_EVERYWHERE.has(text)) return;
+    if (isCode(text) || (inDiagram && DIAGRAM_NAMES.has(text))) return;
+    found.push(text);
   };
   const visit = (value: unknown) => {
     if (Array.isArray(value)) return value.forEach(visit);
@@ -84,7 +120,12 @@ function writtenText(source: string): string[] {
       }
       return;
     }
+    // Commands to copy are the same in every language.
+    if (value.name === 'pre') return;
+    const outside = inDiagram;
+    if (value.name === 'svg') inDiagram = true;
     Object.values(value).forEach(visit);
+    inDiagram = outside;
   };
   visit(parse(source, { modern: true }).fragment);
   return found;
@@ -101,12 +142,12 @@ describe('the message catalog', () => {
     expect(writtenText(readFileSync(file, 'utf8'))).toEqual([]);
   });
 
-  it('has no message nothing uses', () => {
+  it('has no message or documentation passage nothing uses', () => {
     const code = files
       .filter((file) => /\.(svelte|ts)$/.test(file) && !/i18n\/messages|\.test\.ts$/.test(file))
       .map((file) => readFileSync(file, 'utf8'))
       .join('\n');
-    const unused = Object.keys(en).filter(
+    const unused = Object.keys({ ...en, ...enDocs }).filter(
       (key) => !code.includes(`'${key}'`) && !code.includes(`"${key}"`)
     );
     expect(unused).toEqual([]);

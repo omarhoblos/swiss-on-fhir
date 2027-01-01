@@ -14,11 +14,15 @@
  limitations under the License.
 -->
 
+<script lang="ts">
+  import { d } from '#lib/i18n/docs.svelte.ts';
+</script>
+
 <svg
   class="dg block h-auto w-full min-w-180"
   viewBox="0 0 940 224"
   role="img"
-  aria-label="A launch transaction starts pending, becomes exchanging when the callback matches its state, then consumed on success or failed on an error. A reloaded callback for a consumed or exchanging launch is refused locally."
+  aria-label={d('diagramLaunchStates.description')}
 >
   <defs>
     <marker
@@ -47,20 +51,26 @@
 
   <rect class="box-s" x="20" y="70" width="150" height="46" rx="23" />
   <text class="c" x="95" y="98" text-anchor="middle">pending</text>
-  <text class="m" x="95" y="136" text-anchor="middle">saved at launch</text>
+  <text class="m" x="95" y="136" text-anchor="middle">
+    {d('diagramLaunchStates.savedAtLaunch')}
+  </text>
 
   <path class="la" d="M170 93 H286" marker-end="url(#s5a)" />
-  <text class="m" x="228" y="84" text-anchor="middle">state matched</text>
+  <text class="m" x="228" y="84" text-anchor="middle">{d('diagramLaunchStates.stateMatched')}</text>
 
   <rect class="box-s" x="290" y="70" width="150" height="46" rx="23" />
   <text class="c" x="365" y="98" text-anchor="middle">exchanging</text>
-  <text class="m" x="365" y="136" text-anchor="middle">over 10 minutes old: a</text>
-  <text class="m" x="365" y="151" text-anchor="middle">warning, still tried</text>
+  <text class="m" x="365" y="136" text-anchor="middle">
+    {d('diagramLaunchStates.over10MinutesOldA')}
+  </text>
+  <text class="m" x="365" y="151" text-anchor="middle">
+    {d('diagramLaunchStates.warningStillTried')}
+  </text>
 
   <path class="la" d="M440 85 L556 52" marker-end="url(#s5a)" />
-  <text class="m" x="490" y="56" text-anchor="middle">tokens</text>
+  <text class="m" x="490" y="56" text-anchor="middle">{d('diagramLaunchStates.tokens')}</text>
   <path class="ln" d="M440 101 L556 136" marker-end="url(#s5m)" />
-  <text class="m" x="490" y="138" text-anchor="middle">token error</text>
+  <text class="m" x="490" y="138" text-anchor="middle">{d('diagramLaunchStates.tokenError')}</text>
 
   <rect class="box-s" x="560" y="26" width="150" height="46" rx="23" />
   <text class="c" x="635" y="54" text-anchor="middle">consumed</text>
@@ -68,13 +78,13 @@
   <text class="c" x="635" y="148" text-anchor="middle">failed</text>
 
   <path class="ln" d="M95 116 V196 H635 V170" marker-end="url(#s5m)" />
-  <text class="m" x="300" y="190">?error= with a matching state</text>
+  <text class="m" x="300" y="190">{d('diagramLaunchStates.errorWithAMatchingState')}</text>
 
   <path class="ln dash" d="M710 49 H760" />
   <rect class="box" x="764" y="20" width="160" height="96" rx="6" />
-  <text class="t" x="778" y="43">Callback reloaded</text>
-  <text class="m" x="778" y="62">consumed or exchanging:</text>
-  <text class="m" x="778" y="78">refused before any</text>
-  <text class="m" x="778" y="94">request, with an</text>
-  <text class="m" x="778" y="110">explanation</text>
+  <text class="t" x="778" y="43">{d('diagramLaunchStates.callbackReloaded')}</text>
+  <text class="m" x="778" y="62">{d('diagramLaunchStates.consumedOrExchanging')}</text>
+  <text class="m" x="778" y="78">{d('diagramLaunchStates.refusedBeforeAny')}</text>
+  <text class="m" x="778" y="94">{d('diagramLaunchStates.requestWithAn')}</text>
+  <text class="m" x="778" y="110">{d('diagramLaunchStates.explanation')}</text>
 </svg>

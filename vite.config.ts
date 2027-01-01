@@ -65,8 +65,22 @@ const kit = sveltekit({
   }
 });
 
+// The documentation's English, for the build to keep a copy of. The file is
+// served from static/, and Vite objects to importing anything from there, so
+// it is handed over as a module of its own. See src/lib/i18n/docs.svelte.ts.
+const DOCS_MODULE = 'virtual:en-docs';
+const docsText = {
+  name: 'swiss-docs-text',
+  resolveId: (id: string) => (id === DOCS_MODULE ? `\0${DOCS_MODULE}` : undefined),
+  load(id: string) {
+    if (id !== `\0${DOCS_MODULE}`) return;
+    const file = new URL('./static/locales/en-docs.json', import.meta.url);
+    return `export default ${readFileSync(file, 'utf8')}`;
+  }
+};
+
 export default defineConfig({
-  plugins: [tailwindcss(), kit],
+  plugins: [docsText, tailwindcss(), kit],
 
   // Port 4200 is deliberate, not a leftover. Every existing Swiss client
   // definition registers a redirect URI on http://localhost:4200, so moving

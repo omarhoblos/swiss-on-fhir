@@ -14,11 +14,15 @@
  limitations under the License.
 -->
 
+<script lang="ts">
+  import { d } from '#lib/i18n/docs.svelte.ts';
+</script>
+
 <svg
   class="dg block h-auto w-full min-w-180"
   viewBox="0 0 940 230"
   role="img"
-  aria-label="fhirRequest compares a request's origin with the FHIR base the session was issued for. Same origin: the Authorization header is attached. Another origin: the token is withheld unless you opt in for this page."
+  aria-label={d('diagramTokenRouting.description')}
 >
   <defs>
     <marker
@@ -47,25 +51,27 @@
 
   <rect class="box-s" x="16" y="78" width="230" height="74" rx="6" />
   <text class="t ts" x="30" y="101">session</text>
-  <text class="m" x="30" y="120">token issued for</text>
+  <text class="m" x="30" y="120">{d('diagramTokenRouting.tokenIssuedFor')}</text>
   <text class="cs" x="30" y="139">configSnapshot.fhirBaseUrl</text>
 
   <path class="ln" d="M246 115 H296" marker-end="url(#s7m)" />
 
   <rect class="box-a" x="300" y="78" width="250" height="74" rx="6" />
   <text class="c ta" x="425" y="105" text-anchor="middle">fhirRequest(url)</text>
-  <text class="m" x="425" y="126" text-anchor="middle">same origin as that base?</text>
+  <text class="m" x="425" y="126" text-anchor="middle">
+    {d('diagramTokenRouting.sameOriginAsThatBase')}
+  </text>
 
   <path class="la" d="M550 100 H580 V52 H626" marker-end="url(#s7a)" />
-  <text class="m" x="596" y="44">yes</text>
+  <text class="m" x="596" y="44">{d('diagramTokenRouting.yes')}</text>
   <path class="ln" d="M550 130 H580 V178 H626" marker-end="url(#s7m)" />
-  <text class="m" x="596" y="196">no</text>
+  <text class="m" x="596" y="196">{d('diagramTokenRouting.no')}</text>
 
   <rect class="box-e" x="630" y="20" width="294" height="64" rx="6" />
-  <text class="c" x="646" y="46">Authorization: Bearer …</text>
-  <text class="m" x="646" y="66">attached</text>
+  <text class="c" x="646" y="46">{d('diagramTokenRouting.authorizationBearer')}</text>
+  <text class="m" x="646" y="66">{d('diagramTokenRouting.attached')}</text>
 
   <rect class="box" x="630" y="146" width="294" height="64" rx="6" />
-  <text class="t" x="646" y="172">withheld</text>
-  <text class="m" x="646" y="192">unless you allow it for this page</text>
+  <text class="t" x="646" y="172">{d('diagramTokenRouting.withheld')}</text>
+  <text class="m" x="646" y="192">{d('diagramTokenRouting.unlessYouAllowItFor')}</text>
 </svg>

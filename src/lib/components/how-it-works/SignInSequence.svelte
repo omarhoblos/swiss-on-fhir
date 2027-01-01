@@ -14,11 +14,15 @@
  limitations under the License.
 -->
 
+<script lang="ts">
+  import { d } from '#lib/i18n/docs.svelte.ts';
+</script>
+
 <svg
   class="dg block h-auto w-full min-w-180"
   viewBox="0 0 940 640"
   role="img"
-  aria-label="Sequence of a sign-in: discover endpoints, save a transaction with the PKCE verifier, state and nonce, redirect to the authorization server, return to /callback, match the state, exchange the code with the verifier, check the ID token and iss without blocking, then establish the session."
+  aria-label={d('diagramSignInSequence.description')}
 >
   <defs>
     <marker
@@ -58,13 +62,19 @@
 
   <!-- lane heads -->
   <rect class="box-a" x="40" y="14" width="220" height="40" rx="6" />
-  <text class="t ta" x="150" y="39" text-anchor="middle">Swiss · auth/flow.ts</text>
+  <text class="t ta" x="150" y="39" text-anchor="middle">
+    {d('diagramSignInSequence.swissAuthFlowTs')}
+  </text>
   <rect class="box-s" x="330" y="14" width="160" height="40" rx="6" />
   <text class="t ts" x="410" y="39" text-anchor="middle">sessionStorage</text>
   <rect class="box-e" x="550" y="14" width="180" height="40" rx="6" />
-  <text class="t te" x="640" y="39" text-anchor="middle">Authorization server</text>
+  <text class="t te" x="640" y="39" text-anchor="middle">
+    {d('diagramSignInSequence.authorizationServer')}
+  </text>
   <rect class="box-e" x="760" y="14" width="164" height="40" rx="6" />
-  <text class="t te" x="842" y="39" text-anchor="middle">FHIR server</text>
+  <text class="t te" x="842" y="39" text-anchor="middle">
+    {d('diagramSignInSequence.fhirServer')}
+  </text>
 
   <line class="life" x1="150" y1="54" x2="150" y2="626" />
   <line class="life" x1="410" y1="54" x2="410" y2="626" />
@@ -80,12 +90,14 @@
   >
     1
   </text>
-  <text class="cs" x="160" y="86">GET smart-configuration, /metadata</text>
+  <text class="cs" x="160" y="86">{d('diagramSignInSequence.getSmartConfigurationMetadata')}</text>
   <path class="la" d="M150 94 H836" marker-end="url(#s4a)" />
   <text class="cs" x="160" y="120">GET openid-configuration</text>
   <path class="la" d="M150 128 H634" marker-end="url(#s4a)" />
   <rect class="box" x="40" y="142" width="220" height="32" rx="6" />
-  <text class="m" x="150" y="163" text-anchor="middle">merge into endpoints</text>
+  <text class="m" x="150" y="163" text-anchor="middle">
+    {d('diagramSignInSequence.mergeIntoEndpoints')}
+  </text>
 
   <!-- 2 save transaction -->
   <circle class="step" cx="22" cy="212" r="10" /><text
@@ -96,9 +108,11 @@
   >
     2
   </text>
-  <text class="cs" x="160" y="206">save verifier, state, nonce, snapshot</text>
+  <text class="cs" x="160" y="206">
+    {d('diagramSignInSequence.saveVerifierStateNonceSnapshot')}
+  </text>
   <path class="ls" d="M150 214 H404" marker-end="url(#s4s)" />
-  <text class="cs" x="160" y="231">state and nonce: 16 random bytes each</text>
+  <text class="cs" x="160" y="231">{d('diagramSignInSequence.stateAndNonce16Random')}</text>
 
   <!-- 3 redirect -->
   <circle class="step" cx="22" cy="258" r="10" /><text
@@ -109,10 +123,12 @@
   >
     3
   </text>
-  <text class="cs" x="160" y="252">navigate to /authorize: S256 challenge, state, nonce, aud</text>
+  <text class="cs" x="160" y="252">
+    {d('diagramSignInSequence.navigateToAuthorizeS256Challenge')}
+  </text>
   <path class="ln dash" d="M150 260 H634" marker-end="url(#s4m)" />
   <rect class="box-e" x="568" y="276" width="144" height="32" rx="6" />
-  <text class="m" x="640" y="297" text-anchor="middle">you sign in</text>
+  <text class="m" x="640" y="297" text-anchor="middle">{d('diagramSignInSequence.youSignIn')}</text>
 
   <!-- 4 callback -->
   <circle class="step" cx="22" cy="340" r="10" /><text
@@ -123,7 +139,9 @@
   >
     4
   </text>
-  <text class="cs" x="630" y="334" text-anchor="end">302 to /callback?code, state, iss</text>
+  <text class="cs" x="630" y="334" text-anchor="end">
+    {d('diagramSignInSequence.302ToCallbackCodeState')}
+  </text>
   <path class="ln dash" d="M640 342 H156" marker-end="url(#s4m)" />
 
   <!-- 5 match -->
@@ -135,7 +153,7 @@
   >
     5
   </text>
-  <text class="cs" x="160" y="380">find the launch by state, mark it "exchanging"</text>
+  <text class="cs" x="160" y="380">{d('diagramSignInSequence.findTheLaunchByState')}</text>
   <path class="ls" d="M150 388 H404" marker-end="url(#s4s)" />
 
   <!-- 6 exchange -->
@@ -147,9 +165,11 @@
   >
     6
   </text>
-  <text class="cs" x="160" y="426">POST /token: code + code_verifier</text>
+  <text class="cs" x="160" y="426">{d('diagramSignInSequence.postTokenCodeCodeVerifier')}</text>
   <path class="la" d="M150 434 H634" marker-end="url(#s4a)" />
-  <text class="cs" x="630" y="460" text-anchor="end">access, ID and refresh tokens</text>
+  <text class="cs" x="630" y="460" text-anchor="end">
+    {d('diagramSignInSequence.accessIDAndRefreshTokens')}
+  </text>
   <path class="la" d="M640 468 H156" marker-end="url(#s4a)" />
 
   <!-- 7 checks -->
@@ -162,10 +182,10 @@
     7
   </text>
   <rect class="box-a" x="40" y="492" width="250" height="80" rx="6" />
-  <text class="t" x="54" y="513">Checks, reported not enforced</text>
-  <text class="m" x="54" y="531">iss on the redirect (RFC 9207)</text>
-  <text class="m" x="54" y="547">ID token: signature, iss, aud, exp, nonce</text>
-  <text class="m" x="54" y="563">iat and sub present, asymmetric algs only</text>
+  <text class="t" x="54" y="513">{d('diagramSignInSequence.checksReportedNotEnforced')}</text>
+  <text class="m" x="54" y="531">{d('diagramSignInSequence.issOnTheRedirectRFC')}</text>
+  <text class="m" x="54" y="547">{d('diagramSignInSequence.idTokenSignatureIssAud')}</text>
+  <text class="m" x="54" y="563">{d('diagramSignInSequence.iatAndSubPresentAsymmetric')}</text>
   <text class="cs" x="300" y="518">GET jwks_uri</text>
   <path class="la" d="M290 526 H634" marker-end="url(#s4a)" />
 
@@ -178,6 +198,6 @@
   >
     8
   </text>
-  <text class="cs" x="160" y="594">store the session, open the Session page</text>
+  <text class="cs" x="160" y="594">{d('diagramSignInSequence.storeTheSessionOpenThe')}</text>
   <path class="ls" d="M150 602 H404" marker-end="url(#s4s)" />
 </svg>
