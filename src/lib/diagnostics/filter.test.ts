@@ -76,7 +76,7 @@ describe('countByStatus', () => {
 
 describe('filterLabel', () => {
   it('labels every filter value, including all', () => {
-    expect(filterLabel('all')).toBe('All statuses');
+    expect(filterLabel('all')).toBe('checks.allStatuses');
     for (const status of FILTERABLE_STATUSES) {
       expect(filterLabel(status)).toBe(STATUS_FILTER_LABELS[status]);
     }

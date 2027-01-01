@@ -15,6 +15,7 @@
 -->
 
 <script lang="ts" generics="T extends string">
+  import { t } from '#lib/i18n/i18n.svelte.ts';
   /**
    * Two options in one control: JSON or XML. Both are shown, the current one
    * highlighted, and a click anywhere on it -- or Space or Enter -- flips to
@@ -45,7 +46,7 @@
 <button
   type="button"
   aria-label="{label}: {current.label}"
-  title="Switch to {other.label}"
+  title={t('common.switchTo', { name: other.label })}
   onclick={() => onchange(other.value)}
   class="border-border-control hover:border-fg-muted inline-flex rounded border text-xs"
 >

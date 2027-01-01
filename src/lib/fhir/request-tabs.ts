@@ -14,6 +14,7 @@
  limitations under the License.
 */
 
+import { t } from '#lib/i18n/i18n.svelte.ts';
 import { isEnvironmentId, sanitizeName } from '#lib/environments/types.ts';
 import type { FhirMethod } from './client';
 import type { BodyFormat } from './xml';
@@ -149,8 +150,9 @@ export function draftTitle(
   const query = draft.query.trim();
   if (query) return `${draft.method} ${query}`;
   // A write with a body and no path goes to the FHIR base itself.
-  if (draft.method !== 'GET' && draft.body.trim()) return `${draft.method} (FHIR base)`;
-  return 'New request';
+  if (draft.method !== 'GET' && draft.body.trim())
+    return t('requestTabs.toBase', { method: draft.method });
+  return t('requestTabs.untitled');
 }
 
 export type FollowAction =

@@ -15,6 +15,8 @@
 -->
 
 <script lang="ts">
+  import { t } from '#lib/i18n/i18n.svelte.ts';
+  import type { PlainMessageKey } from '#lib/i18n/types.ts';
   import type { ConfigSource } from '#lib/config/types.ts';
 
   let { source }: { source: ConfigSource } = $props();
@@ -27,28 +29,27 @@
   // be seen.
   const meta: Record<
     Exclude<ConfigSource, 'launch'>,
-    { label: string; class: string; title: string }
+    { label: PlainMessageKey; class: string; title: PlainMessageKey }
   > = {
     default: {
-      label: 'default',
+      label: 'source.default',
       class: 'border-border text-fg-muted',
-      title: 'Built-in default; neither .env nor a live edit set this.'
+      title: 'source.defaultTitle'
     },
     runtime: {
-      label: 'from .env',
+      label: 'source.runtime',
       class: 'border-info/50 text-info',
-      title: 'Supplied by the deployment, via .env -> static/swiss-env.json.'
+      title: 'source.runtimeTitle'
     },
     environment: {
-      label: 'from deployment',
+      label: 'source.environment',
       class: 'border-info/50 text-info',
-      title: 'Supplied by this environment in the deployment file, swiss-environments.json.'
+      title: 'source.environmentTitle'
     },
     override: {
-      label: 'edited here',
+      label: 'source.override',
       class: 'border-warning/50 text-warning',
-      title:
-        'Overridden live in this browser, stored in localStorage. Reset to fall back to the deployment value or the default.'
+      title: 'source.overrideTitle'
     }
   };
   const shown = $derived(source === 'launch' ? null : meta[source]);
@@ -57,8 +58,8 @@
 {#if shown}
   <span
     class="rounded border px-1.5 py-0.5 font-mono text-[10px] tracking-tight {shown.class}"
-    title={shown.title}
+    title={t(shown.title)}
   >
-    {shown.label}
+    {t(shown.label)}
   </span>
 {/if}

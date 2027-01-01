@@ -15,9 +15,12 @@
 -->
 
 <script lang="ts">
+  import { t } from '#lib/i18n/i18n.svelte.ts';
+  import Message from '#lib/i18n/Message.svelte';
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import { completeCallback, type CallbackOutcome } from '#lib/auth/flow.ts';
+  import type { PlainMessageKey } from '#lib/i18n/types.ts';
   import Alert from '#lib/components/ui/Alert.svelte';
   import Card from '#lib/components/ui/Card.svelte';
   import UrlLink from '#lib/components/UrlLink.svelte';
@@ -58,41 +61,35 @@
     })();
   });
 
-  const OAUTH_EXPLANATIONS: Record<string, string> = {
-    access_denied:
-      'The user or the server declined the request, often by cancelling the consent screen.',
-    invalid_scope:
-      'The server rejected one or more scopes. Compare the scopes on Config with what the server advertises.',
-    invalid_request:
-      'The server found the request malformed. If the description mentions aud, try the aud variants under Testing options.',
-    invalid_client:
-      'The server rejected the client credentials. Check the client ID, and the secret for a confidential client.',
-    unauthorized_client:
-      'The client may not use this grant type. Check that the authorization code flow is enabled for it.',
-    unsupported_response_type:
-      'The server does not accept response_type=code for this client. Check that the authorization code flow is enabled.',
-    server_error: 'The server reported an internal error. Check its logs.'
+  const OAUTH_EXPLANATIONS: Record<string, PlainMessageKey> = {
+    access_denied: 'callback.accessDenied',
+    invalid_scope: 'callback.invalidScope',
+    invalid_request: 'callback.invalidRequest',
+    invalid_client: 'callback.invalidClient',
+    unauthorized_client: 'callback.unauthorizedClient',
+    unsupported_response_type: 'callback.unsupportedResponseType',
+    server_error: 'callback.serverError'
   };
   // Own properties only: `?error=constructor` would otherwise print a function.
-  const explain = (code: string) =>
-    Object.prototype.hasOwnProperty.call(OAUTH_EXPLANATIONS, code)
-      ? OAUTH_EXPLANATIONS[code]
-      : undefined;
+  const explain = (code: string) => {
+    const key = Object.hasOwn(OAUTH_EXPLANATIONS, code) ? OAUTH_EXPLANATIONS[code] : undefined;
+    return key && t(key);
+  };
 </script>
 
 <div class="mx-auto max-w-2xl space-y-4">
   {#if working}
-    <h1 class="text-2xl font-semibold">Completing sign-in&hellip;</h1>
-    <p class="text-fg-muted text-sm">Exchanging the authorization code for tokens.</p>
+    <h1 class="text-2xl font-semibold">{t('callback.working')}</h1>
+    <p class="text-fg-muted text-sm">{t('callback.exchanging')}</p>
   {:else if outcome?.kind === 'success'}
-    <h1 class="text-2xl font-semibold">Signed in</h1>
+    <h1 class="text-2xl font-semibold">{t('callback.signedIn')}</h1>
     {#each outcome.warnings as warning, i (i)}
       <Alert severity="warning">{warning}</Alert>
     {/each}
-    <p class="text-fg-muted text-sm">Taking you to the token inspector&hellip;</p>
-    <a href="/" class="text-primary text-sm hover:underline">Go now</a>
+    <p class="text-fg-muted text-sm">{t('callback.leaving')}</p>
+    <a href="/" class="text-primary text-sm hover:underline">{t('callback.goNow')}</a>
   {:else if outcome?.kind === 'oauth-error'}
-    <h1 class="text-2xl font-semibold">The server refused the authorization</h1>
+    <h1 class="text-2xl font-semibold">{t('callback.refused')}</h1>
     <Alert severity="error" title={outcome.error.error}>
       {#if outcome.error.error_description}
         <p>{outcome.error.error_description}</p>
@@ -103,76 +100,72 @@
       {#if outcome.error.error_uri}
         <!-- UrlLink links only http(s); anything else is shown as text. -->
         <p class="mt-2">
-          More detail from the server: <UrlLink value={outcome.error.error_uri} class="underline" />
+          {t('callback.moreDetail')}
+          <UrlLink value={outcome.error.error_uri} class="underline" />
         </p>
       {/if}
     </Alert>
     {#if !outcome.matched}
-      <Alert severity="warning" title="This error did not come from a launch this tab started">
+      <Alert severity="warning" title={t('callback.notOurs')}>
         <p>
-          Its <code class="font-mono text-xs">state</code> matches no pending authorization in this tab,
-          so it may be a stale link or come from another tab. It was not recorded against your session.
+          <Message key="callback.notOursNote" />
         </p>
       </Alert>
     {/if}
     {#if outcome.deliveredIn === 'fragment'}
-      <Alert severity="info" title="Non-conformant error delivery">
+      <Alert severity="info" title={t('callback.fragment')}>
         <p>
-          The error arrived in the URL fragment; OAuth 2.0 puts it in the query string for the code
-          flow. A stricter client would miss it.
+          {t('callback.fragmentNote')}
         </p>
       </Alert>
     {/if}
-    <a href="/launch" class="text-primary text-sm hover:underline">Back to Launch</a>
+    <a href="/launch" class="text-primary text-sm hover:underline">{t('callback.back')}</a>
   {:else if outcome?.kind === 'token-error'}
-    <h1 class="text-2xl font-semibold">The token exchange failed</h1>
+    <h1 class="text-2xl font-semibold">{t('callback.exchangeFailed')}</h1>
     <Alert severity="error" title={outcome.error.error}>
       {#if outcome.error.error_description}
         <p>{outcome.error.error_description}</p>
       {/if}
     </Alert>
-    <Card title="What to check">
+    <Card title={t('callback.whatToCheck')}>
       <ul class="text-fg-muted list-inside list-disc space-y-1 text-sm">
         <li>
-          <code class="font-mono text-xs">invalid_grant</code>: the code expired or was already
-          used, or <code class="font-mono text-xs">redirect_uri</code> did not exactly match the authorization
-          request.
+          <Message key="callback.checkGrant" />
         </li>
         <li>
-          <code class="font-mono text-xs">invalid_client</code>: the client ID or secret was
-          rejected. Try another client authentication method under Testing options.
+          <Message key="callback.checkClient" />
         </li>
         <li>
-          Request never reached the server: the exchange log at the bottom has the raw attempt and a
-          curl command.
+          {t('callback.checkNetwork')}
         </li>
       </ul>
     </Card>
     <div class="flex gap-4">
-      <a href="/diagnostics" class="text-primary text-sm hover:underline">Run diagnostics</a>
-      <a href="/launch" class="text-primary text-sm hover:underline">Back to Launch</a>
+      <a href="/diagnostics" class="text-primary text-sm hover:underline">
+        {t('callback.runDiagnostics')}
+      </a>
+      <a href="/launch" class="text-primary text-sm hover:underline">{t('callback.back')}</a>
     </div>
   {:else if outcome?.kind === 'validation-error'}
-    <h1 class="text-2xl font-semibold">This callback could not be processed</h1>
+    <h1 class="text-2xl font-semibold">{t('callback.notProcessed')}</h1>
     <Alert severity="error" title={outcome.code.replace(/-/g, ' ')}>
       <p>{outcome.message}</p>
     </Alert>
-    <a href="/launch" class="text-primary text-sm hover:underline">Start a new launch</a>
+    <a href="/launch" class="text-primary text-sm hover:underline">{t('callback.newLaunch')}</a>
   {:else if failure}
-    <h1 class="text-2xl font-semibold">The callback failed unexpectedly</h1>
-    <Alert severity="error" title="Swiss could not finish processing the server's response">
+    <h1 class="text-2xl font-semibold">{t('callback.unexpected')}</h1>
+    <Alert severity="error" title={t('callback.unexpectedTitle')}>
       <p class="font-mono text-xs break-all">{failure}</p>
       <p class="mt-2">
-        The code may already have been exchanged. The exchange log has the raw token response.
+        {t('callback.unexpectedNote')}
       </p>
     </Alert>
-    <a href="/launch" class="text-primary text-sm hover:underline">Start a new launch</a>
+    <a href="/launch" class="text-primary text-sm hover:underline">{t('callback.newLaunch')}</a>
   {:else}
-    <h1 class="text-2xl font-semibold">Nothing to complete</h1>
+    <h1 class="text-2xl font-semibold">{t('callback.nothing')}</h1>
     <p class="text-fg-muted text-sm">
-      This page handles the authorization server&rsquo;s redirect, but the URL carried no
-      authorization response.
+      {t('callback.nothingNote')}
     </p>
-    <a href="/launch" class="text-primary text-sm hover:underline">Go to Launch</a>
+    <a href="/launch" class="text-primary text-sm hover:underline">{t('callback.goToLaunch')}</a>
   {/if}
 </div>

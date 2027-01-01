@@ -15,6 +15,7 @@
 -->
 
 <script lang="ts">
+  import { t } from '#lib/i18n/i18n.svelte.ts';
   import {
     FILTERABLE_STATUSES,
     STATUS_FILTER_LABELS,
@@ -50,13 +51,15 @@
 
 <select
   class="border-border-control bg-bg text-fg-muted rounded-md border py-1 pr-7 pl-2 text-xs"
-  aria-label="Filter {label} checks by status"
+  aria-label={t('checks.filter', { group: label })}
   data-status-filter={label}
   {value}
   onchange={(event) => onChange(event.currentTarget.value as StatusFilter)}
 >
-  <option value="all">All statuses ({total})</option>
+  <option value="all">{t('checks.allCount', { number: total })}</option>
   {#each FILTERABLE_STATUSES as status (status)}
-    <option value={status}>{STATUS_FILTER_LABELS[status]} ({counts[status]})</option>
+    <option value={status}>
+      {t('checks.statusCount', { status: t(STATUS_FILTER_LABELS[status]), number: counts[status] })}
+    </option>
   {/each}
 </select>

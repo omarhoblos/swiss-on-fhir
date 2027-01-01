@@ -15,6 +15,7 @@
 -->
 
 <script lang="ts">
+  import { t } from '#lib/i18n/i18n.svelte.ts';
   import CopyButton from './ui/CopyButton.svelte';
   import { fromEpochSeconds, formatAbsolute } from '#lib/time.ts';
   import { claimText, type ClaimKind } from '#lib/oidc/claims.ts';
@@ -80,7 +81,7 @@
   <summary class="hover:bg-surface-2/40 flex items-center gap-2 px-4 py-2.5">
     <span class="text-sm font-medium">{title}</span>
     {#if !token && !claims}
-      <span class="text-fg-muted text-xs">not present</span>
+      <span class="text-fg-muted text-xs">{t('tokens.notPresent')}</span>
     {/if}
     {#if token}
       <!-- Copies without revealing: the mask is about what is on screen. -->
@@ -103,7 +104,7 @@
                 class="border-border-control text-fg-muted hover:text-fg rounded border px-2 py-1 text-xs"
                 onclick={() => (revealedOverride = true)}
               >
-                Reveal
+                {t('common.reveal')}
               </button>
               <span class="text-fg-muted font-mono text-xs">
                 {token.slice(0, 6)}&hellip;{token.slice(-4)}
@@ -114,7 +115,7 @@
                 class="border-border-control text-fg-muted hover:text-fg rounded border px-2 py-1 text-xs"
                 onclick={() => (revealedOverride = false)}
               >
-                Hide
+                {t('common.hide')}
               </button>
             {/if}
           </div>
@@ -130,7 +131,7 @@
 
     {#if header}
       <div>
-        <p class="text-fg-muted text-xs font-medium">Header</p>
+        <p class="text-fg-muted text-xs font-medium">{t('tokens.header')}</p>
         <dl class="mt-1 space-y-0.5">
           {#each Object.entries(header) as [key, value] (key)}
             <div class="flex gap-2 font-mono text-[11px]">
@@ -146,7 +147,7 @@
 
     {#if claimEntries.length > 0}
       <div>
-        <p class="text-fg-muted text-xs font-medium">Claims</p>
+        <p class="text-fg-muted text-xs font-medium">{t('tokens.claims')}</p>
         <dl class="mt-1 space-y-0.5">
           {#each claimEntries as [key, value] (key)}
             <div class="flex gap-2 font-mono text-[11px]">

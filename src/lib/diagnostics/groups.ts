@@ -14,30 +14,32 @@
  limitations under the License.
 */
 
+import type { PlainMessageKey } from '#lib/i18n/types.ts';
 import type { CheckGroup } from './types';
 
 /**
  * What each check group is called and what it answers. Shared by the
  * Diagnostics page and the Swiss on FHIR Documentation page, so the two never describe
- * the same group differently.
+ * the same group differently. The text is in the message catalog; these are its keys.
  */
-export const GROUP_LABELS: Record<CheckGroup, { title: string; blurb: string }> = {
-  environment: {
-    title: 'Environment',
-    blurb: 'No network needed. Rules the browser will apply regardless of your server.'
-  },
-  discovery: {
-    title: 'Discovery',
-    blurb: 'Can Swiss reach and parse the documents that describe your server?'
-  },
-  capabilities: {
-    title: 'Capabilities',
-    blurb: 'Does the server support what Swiss is configured to ask for?'
-  },
-  cors: {
-    title: 'Cross-origin access',
-    blurb: 'Can this page actually talk to the endpoints a launch depends on?'
-  },
-  flow: { title: 'Live flow', blurb: 'Requires an active session.' },
-  permissions: { title: 'Permission enforcement', blurb: 'Requires an active session.' }
-};
+export const GROUP_LABELS: Record<CheckGroup, { title: PlainMessageKey; blurb: PlainMessageKey }> =
+  {
+    environment: {
+      title: 'checks.environment.title',
+      blurb: 'checks.environment.blurb'
+    },
+    discovery: {
+      title: 'checks.discovery.title',
+      blurb: 'checks.discovery.blurb'
+    },
+    capabilities: {
+      title: 'checks.capabilities.title',
+      blurb: 'checks.capabilities.blurb'
+    },
+    cors: {
+      title: 'checks.cors.title',
+      blurb: 'checks.cors.blurb'
+    },
+    flow: { title: 'checks.flow.title', blurb: 'checks.flow.blurb' },
+    permissions: { title: 'checks.permissions.title', blurb: 'checks.permissions.blurb' }
+  };

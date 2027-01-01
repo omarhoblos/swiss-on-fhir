@@ -16,7 +16,8 @@
 
 <script lang="ts">
   import { session } from '#lib/auth/session.svelte.ts';
-  import { formatCountdown, formatAbsolute } from '#lib/time.ts';
+  import { formatDuration, formatAbsolute } from '#lib/time.ts';
+  import Message from '#lib/i18n/Message.svelte';
 
   /**
    * Ticks. The Angular version computed its remaining time once, against a
@@ -41,13 +42,14 @@
 <div class="flex flex-wrap items-baseline gap-2 text-sm">
   {#if remaining === null}
     <span class="text-fg-muted">
-      Lifetime unknown &mdash; the server sent no <code class="font-mono text-xs">expires_in</code>
-      and the access token is not a JWT with an <code class="font-mono text-xs">exp</code> claim.
+      <Message key="session.lifetimeUnknown" />
     </span>
   {:else}
     <span class={tone}>
-      {remaining < 0 ? 'Access token' : 'Expires in'}
-      <span class="font-mono">{formatCountdown(remaining)}</span>
+      <Message
+        key={remaining < 0 ? 'session.expiredAgo' : 'session.expiresIn'}
+        params={{ time: formatDuration(remaining) }}
+      />
     </span>
     {#if expiresAt}
       <span class="text-fg-muted text-xs">({formatAbsolute(new Date(expiresAt))})</span>
@@ -56,8 +58,7 @@
 
   {#if session.hasClockSkew}
     <span class="text-warning text-xs">
-      &middot; clock skew {session.clockSkewSeconds}s between the server&rsquo;s
-      <code class="font-mono">exp</code> and its <code class="font-mono">expires_in</code>
+      <Message key="session.clockSkew" params={{ seconds: session.clockSkewSeconds ?? 0 }} />
     </span>
   {/if}
 </div>

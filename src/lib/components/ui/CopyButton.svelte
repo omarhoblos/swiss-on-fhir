@@ -15,6 +15,7 @@
 -->
 
 <script lang="ts">
+  import { t } from '#lib/i18n/i18n.svelte.ts';
   import { copyToClipboard } from '#lib/clipboard.ts';
 
   /**
@@ -23,7 +24,7 @@
    * `value` may be a function for anything costly or sensitive to compute, so
    * it is only built when someone actually clicks.
    */
-  let { value, label = 'Copy' }: { value: string | (() => string); label?: string } = $props();
+  let { value, label }: { value: string | (() => string); label?: string } = $props();
 
   let copied = $state(false);
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -44,5 +45,5 @@
   class="bg-primary text-on-primary shrink-0 rounded px-2 py-1 font-sans text-xs font-medium"
   onclick={copy}
 >
-  {copied ? 'Copied' : label}
+  {copied ? t('copy.done') : (label ?? t('copy.copy'))}
 </button>

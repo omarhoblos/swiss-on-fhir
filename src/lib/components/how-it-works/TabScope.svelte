@@ -14,11 +14,15 @@
  limitations under the License.
 -->
 
+<script lang="ts">
+  import { d } from '#lib/i18n/docs.svelte.ts';
+</script>
+
 <svg
   class="dg block h-auto w-full min-w-180"
   viewBox="0 0 940 300"
   role="img"
-  aria-label="What stays in one browser tab and what all tabs share. Each tab keeps its environment, its session slot, launches in flight, Diagnostics results, an EHR launch's iss, its id, and the FHIR console's request tabs. All tabs share the environments and their settings, Backend Services keys, the exchange log tagged by tab, saved FHIR headers, and sessions when token storage is local. Tabs keep the shared parts in step with storage events, a BroadcastChannel and Web Locks."
+  aria-label={d('diagramTabScope.description')}
 >
   <defs>
     <marker
@@ -35,38 +39,38 @@
   </defs>
 
   <rect class="zone" x="16" y="16" width="360" height="268" rx="10" />
-  <text class="t" x="32" y="42">Each tab, on its own</text>
-  <text class="m" x="32" y="60">sessionStorage and memory</text>
+  <text class="t" x="32" y="42">{d('diagramTabScope.eachTabOnItsOwn')}</text>
+  <text class="m" x="32" y="60">{d('diagramTabScope.sessionStorageAndMemory')}</text>
 
   <rect class="box-a" x="32" y="74" width="328" height="34" rx="6" />
-  <text class="c ta" x="46" y="96">environment in use</text>
+  <text class="c ta" x="46" y="96">{d('diagramTabScope.environmentInUse')}</text>
   <rect class="box-a" x="32" y="114" width="328" height="34" rx="6" />
-  <text class="c ta" x="46" y="136">session slot shown · launches in flight</text>
+  <text class="c ta" x="46" y="136">{d('diagramTabScope.sessionSlotShownLaunchesIn')}</text>
   <rect class="box-a" x="32" y="154" width="328" height="34" rx="6" />
-  <text class="c ta" x="46" y="176">Diagnostics results · EHR launch iss</text>
+  <text class="c ta" x="46" y="176">{d('diagramTabScope.diagnosticsResultsEHRLaunchIss')}</text>
   <rect class="box-a" x="32" y="194" width="328" height="34" rx="6" />
-  <text class="c ta" x="46" y="216">tab id · FHIR console request tabs</text>
+  <text class="c ta" x="46" y="216">{d('diagramTabScope.tabIdFHIRConsoleRequest')}</text>
   <rect class="box" x="32" y="234" width="328" height="34" rx="6" />
-  <text class="t" x="46" y="256">sessions, when token storage is session or memory</text>
+  <text class="t" x="46" y="256">{d('diagramTabScope.sessionsWhenTokenStorageIs')}</text>
 
   <path class="ln" d="M380 150 H556" marker-end="url(#s9m)" />
   <path class="ln" d="M556 166 H380" marker-end="url(#s9m)" />
-  <text class="m" x="468" y="128" text-anchor="middle">storage events</text>
+  <text class="m" x="468" y="128" text-anchor="middle">{d('diagramTabScope.storageEvents')}</text>
   <text class="m" x="468" y="190" text-anchor="middle">BroadcastChannel</text>
   <text class="m" x="468" y="206" text-anchor="middle">Web Locks</text>
 
   <rect class="zone" x="564" y="16" width="360" height="268" rx="10" />
-  <text class="t" x="580" y="42">Shared by every tab</text>
-  <text class="m" x="580" y="60">localStorage and IndexedDB</text>
+  <text class="t" x="580" y="42">{d('diagramTabScope.sharedByEveryTab')}</text>
+  <text class="m" x="580" y="60">{d('diagramTabScope.localStorageAndIndexedDB')}</text>
 
   <rect class="box-s" x="580" y="74" width="328" height="34" rx="6" />
-  <text class="c ts" x="594" y="96">environments and their settings</text>
+  <text class="c ts" x="594" y="96">{d('diagramTabScope.environmentsAndTheirSettings')}</text>
   <rect class="box-s" x="580" y="114" width="328" height="34" rx="6" />
-  <text class="c ts" x="594" y="136">Backend Services keys, one per environment</text>
+  <text class="c ts" x="594" y="136">{d('diagramTabScope.backendServicesKeysOnePer')}</text>
   <rect class="box-s" x="580" y="154" width="328" height="34" rx="6" />
-  <text class="c ts" x="594" y="176">exchange log, each entry tagged by tab</text>
+  <text class="c ts" x="594" y="176">{d('diagramTabScope.exchangeLogEachEntryTagged')}</text>
   <rect class="box-s" x="580" y="194" width="328" height="34" rx="6" />
-  <text class="c ts" x="594" y="216">saved FHIR headers, per environment</text>
+  <text class="c ts" x="594" y="216">{d('diagramTabScope.savedFHIRHeadersPerEnvironment')}</text>
   <rect class="box" x="580" y="234" width="328" height="34" rx="6" />
-  <text class="t" x="594" y="256">sessions, when token storage is local</text>
+  <text class="t" x="594" y="256">{d('diagramTabScope.sessionsWhenTokenStorageIs2')}</text>
 </svg>

@@ -16,7 +16,8 @@
 
 <script lang="ts">
   import { session } from '#lib/auth/session.svelte.ts';
-  import { formatCountdown } from '#lib/time.ts';
+  import { t } from '#lib/i18n/i18n.svelte.ts';
+  import { formatDuration } from '#lib/time.ts';
 
   /**
    * Whether there is a session, in the bar that is on every page, linking to
@@ -32,14 +33,14 @@
   <a
     href="/"
     title={expired
-      ? 'The access token has passed its lifetime. Open the Session page to refresh it.'
+      ? t('session.expiredHint')
       : remaining !== null
-        ? `Expires in ${formatCountdown(remaining)}`
-        : 'Open the Session page'}
+        ? t('session.expiresInHint', { time: formatDuration(remaining) })
+        : t('session.openHint')}
     class="flex shrink-0 items-center gap-1.5 rounded border px-2 py-0.5 text-[11px] font-medium whitespace-nowrap hover:underline
       {expired ? 'border-error text-error' : 'border-success text-success'}"
   >
     <span class="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true"></span>
-    {expired ? 'Session expired' : 'Active session'}
+    {t(expired ? 'session.expired' : 'session.active')}
   </a>
 {/if}

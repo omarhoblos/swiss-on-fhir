@@ -15,9 +15,11 @@
 -->
 
 <script lang="ts">
+  import { t } from '#lib/i18n/i18n.svelte.ts';
   import { config } from '#lib/config/config.svelte.ts';
   import { toCurl } from '#lib/http/exchange.ts';
   import { httpUrl } from '#lib/url.ts';
+  import type { PlainMessageKey } from '#lib/i18n/types.ts';
   import type { AppConfig } from '#lib/config/types.ts';
   import type { CheckResult, RemediationAction } from '#lib/diagnostics/types.ts';
   import Markdown from './Markdown.svelte';
@@ -26,16 +28,21 @@
 
   let { check }: { check: CheckResult } = $props();
 
-  const meta: Record<CheckResult['status'], { icon: string; label: string; class: string }> = {
-    pass: { icon: '✓', label: 'Pass', class: 'text-success border-success/40' },
-    warn: { icon: '!', label: 'Warning', class: 'text-warning border-warning/40' },
-    fail: { icon: '✕', label: 'Fail', class: 'text-error border-error/40' },
-    skip: { icon: '–', label: 'Skipped', class: 'text-fg-muted border-border' },
-    manual: { icon: '?', label: 'Manual', class: 'text-info border-info/40' },
-    running: { icon: '⋯', label: 'Running', class: 'text-fg-muted border-border' }
+  const meta: Record<
+    CheckResult['status'],
+    { icon: string; label: PlainMessageKey; class: string }
+  > = {
+    pass: { icon: '✓', label: 'check.pass', class: 'text-success border-success/40' },
+    warn: { icon: '!', label: 'check.warning', class: 'text-warning border-warning/40' },
+    fail: { icon: '✕', label: 'check.fail', class: 'text-error border-error/40' },
+    skip: { icon: '–', label: 'checks.skipped', class: 'text-fg-muted border-border' },
+    manual: { icon: '?', label: 'checks.manual', class: 'text-info border-info/40' },
+    running: { icon: '⋯', label: 'check.running', class: 'text-fg-muted border-border' }
   };
 
+  /** The action just used, or why it was refused. */
   let copied = $state<string | null>(null);
+  let refused = $state<string | null>(null);
 
   async function act(action: RemediationAction) {
     if (action.kind === 'set-config' && action.patch) {
@@ -44,16 +51,23 @@
       const failed = Object.entries(action.patch)
         .map(([key, value]) => config.setRaw(key as keyof AppConfig, value))
         .find((outcome) => !outcome.ok);
-      copied = failed ? `Rejected: ${failed.error ?? 'invalid value'}` : action.label;
+      copied = action.label;
+      refused = failed
+        ? t('check.rejected', { reason: failed.error ?? t('config.invalid') })
+        : null;
     } else if (action.kind === 'copy' && action.value) {
       await navigator.clipboard.writeText(action.value).catch(() => {});
       copied = action.label;
+      refused = null;
     } else if (action.kind === 'open-url' && action.value) {
       // Gated here as well as where the endpoint was discovered: this is the
       // sink, and the next producer of an open-url action may not filter.
       const safe = httpUrl(action.value);
       if (safe) window.open(safe, '_blank', 'noopener,noreferrer');
-      else copied = 'Rejected: not an http(s) URL';
+      else {
+        copied = action.label;
+        refused = t('check.notHttp');
+      }
     }
     setTimeout(() => (copied = null), 1600);
   }
@@ -75,8 +89,8 @@
       class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border font-mono text-[11px] {meta[
         check.status
       ].class}"
-      title={meta[check.status].label}
-      aria-label={meta[check.status].label}
+      title={t(meta[check.status].label)}
+      aria-label={t(meta[check.status].label)}
     >
       {meta[check.status].icon}
     </span>
@@ -88,8 +102,8 @@
           data-testid="applies-to"
         >
           {check.appliesTo.length === 1 && check.appliesTo[0] === 'backend-services'
-            ? 'Backend Services'
-            : 'Standalone and EHR'}
+            ? t('config.backend')
+            : t('check.standaloneAndEhr')}
         </span>
       {/if}
       <span class="text-fg-muted mt-0.5 block text-xs">
@@ -131,11 +145,7 @@
                 class="border-primary text-primary hover:bg-primary hover:text-on-primary rounded border px-2 py-1 text-xs"
                 onclick={() => act(action)}
               >
-                {copied === action.label
-                  ? 'Done'
-                  : copied?.startsWith('Rejected:')
-                    ? copied
-                    : action.label}
+                {copied === action.label ? (refused ?? t('check.done')) : action.label}
               </button>
             {/each}
           </div>
@@ -158,16 +168,24 @@
               ? `${exchange.response.status} ${exchange.response.statusText}`
               : exchange.outcome}
           </span>
-          <CopyButton value={() => toCurl(exchange, config.origin ?? '')} label="Copy as curl" />
+          <CopyButton
+            value={() => toCurl(exchange, config.origin ?? '')}
+            label={t('log.copyCurl')}
+          />
         </summary>
         <div class="space-y-2 px-3 pb-3 text-[11px]">
           {#if exchange.redactions.length > 0}
-            <p class="text-warning">Redacted: {exchange.redactions.join(', ')}</p>
+            <p class="text-warning">
+              {t('log.redacted', { names: exchange.redactions.join(', ') })}
+            </p>
           {/if}
           {#if exchange.diagnosis}
             <div>
               <p class="font-medium">
-                Likely cause: {exchange.diagnosis.likelyCause} ({exchange.diagnosis.confidence})
+                {t('log.likelyCause', {
+                  cause: exchange.diagnosis.likelyCause,
+                  confidence: exchange.diagnosis.confidence
+                })}
               </p>
               <ul class="text-fg-muted mt-1 list-outside list-disc space-y-0.5 pl-4">
                 {#each exchange.diagnosis.evidence as e, i (i)}

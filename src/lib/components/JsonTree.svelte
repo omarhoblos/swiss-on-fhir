@@ -15,6 +15,7 @@
 -->
 
 <script lang="ts">
+  import { t } from '#lib/i18n/i18n.svelte.ts';
   import JsonTree from './JsonTree.svelte';
   import { copyToClipboard } from '#lib/clipboard.ts';
   import { childPath as joinPath, ROOT_PATH, type JsonSearch } from '#lib/fhir/search.ts';
@@ -123,11 +124,11 @@
         role="button"
         tabindex="-1"
         class="text-fg-muted hover:text-fg ml-auto hidden px-1 group-hover:inline"
-        title="Copy this subtree"
+        title={t('tree.copySubtree')}
         onclick={copySubtree}
         onkeydown={(e) => e.key === 'Enter' && copySubtree(e as unknown as MouseEvent)}
       >
-        {copied ? 'copied' : 'copy'}
+        {t(copied ? 'tree.copied' : 'tree.copy')}
       </span>
     </button>
 
@@ -144,7 +145,7 @@
           />
         {/each}
         {#if entries.length === 0}
-          <span class="text-fg-muted italic">empty</span>
+          <span class="text-fg-muted italic">{t('tree.empty')}</span>
         {/if}
       </div>
     {/if}

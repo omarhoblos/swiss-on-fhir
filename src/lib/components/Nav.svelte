@@ -17,8 +17,10 @@
 <script lang="ts">
   import { afterNavigate } from '$app/navigation';
   import { page } from '$app/state';
+  import { t } from '#lib/i18n/i18n.svelte.ts';
   import Close from '#lib/icons/Close.svelte';
   import Menu from '#lib/icons/Menu.svelte';
+  import LanguagePicker from './LanguagePicker.svelte';
   import ThemeToggle from './ThemeToggle.svelte';
   import EnvironmentPicker from './EnvironmentPicker.svelte';
 
@@ -33,14 +35,16 @@
    * Session page says how to get a token, and the FHIR API sends anonymous
    * requests, which is a legitimate test. Whether a session is active is
    * shown in the bottom bar instead.
+   *
+   * Message keys rather than text, so the labels follow a language switch.
    */
   const items = [
-    { href: '/config', label: 'Config' },
-    { href: '/diagnostics', label: 'Diagnostics' },
-    { href: '/launch', label: 'Launch' },
-    { href: '/', label: 'Session' },
-    { href: '/fhir', label: 'FHIR API' }
-  ];
+    { href: '/config', label: 'nav.config' },
+    { href: '/diagnostics', label: 'nav.diagnostics' },
+    { href: '/launch', label: 'nav.launch' },
+    { href: '/', label: 'nav.session' },
+    { href: '/fhir', label: 'nav.fhir' }
+  ] as const;
 
   function isActive(href: string): boolean {
     return href === '/' ? page.url.pathname === '/' : page.url.pathname.startsWith(href);
@@ -50,7 +54,8 @@
    * Below the md breakpoint the links move behind a menu button. The brand,
    * five links and the theme toggle need about 600px in one row, and on a
    * phone that row pushed the page wider than the screen, so it scrolled
-   * sideways into empty space.
+   * sideways into empty space. The language moves there too. Above it, only
+   * the brand shrinks: other languages have longer labels than English.
    */
   let menuOpen = $state(false);
 
@@ -78,13 +83,13 @@
   <a
     href={item.href}
     aria-current={isActive(item.href) ? 'page' : undefined}
-    class="rounded px-3 text-sm transition-colors
-      {stacked ? 'block py-2.5' : 'py-1.5'}
+    class="rounded text-sm whitespace-nowrap transition-colors
+      {stacked ? 'block px-3 py-2.5' : 'px-2 py-1.5 lg:px-3'}
       {isActive(item.href)
       ? 'bg-surface-2 text-primary font-medium'
       : 'text-fg-muted hover:text-fg'}"
   >
-    {item.label}
+    {t(item.label)}
   </a>
 {/snippet}
 
@@ -94,7 +99,7 @@
 <nav
   bind:offsetHeight={navHeight}
   class="border-border bg-surface sticky top-0 z-30 border-b"
-  aria-label="Main"
+  aria-label={t('nav.label')}
 >
   <div class="mx-auto flex max-w-6xl items-center gap-1 px-4 py-2">
     <span
@@ -103,21 +108,22 @@
       Swiss on FHIR
     </span>
 
-    <div class="hidden items-center gap-1 md:flex">
+    <div class="hidden shrink-0 items-center gap-1 md:flex">
       {#each items as item (item.href)}
         {@render link(item, false)}
       {/each}
     </div>
 
-    <div class="ml-auto flex min-w-0 items-center gap-1">
+    <div class="ml-auto flex min-w-0 items-center gap-1 md:shrink-0">
       <EnvironmentPicker />
+      <div class="hidden md:block"><LanguagePicker /></div>
       <ThemeToggle />
       <button
         type="button"
         class="text-fg-muted hover:text-fg hover:bg-surface-2 rounded p-2 transition-colors md:hidden"
         aria-expanded={menuOpen}
         aria-controls="main-menu"
-        aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+        aria-label={t(menuOpen ? 'nav.closeMenu' : 'nav.openMenu')}
         onclick={() => (menuOpen = !menuOpen)}
       >
         {#if menuOpen}
@@ -134,6 +140,10 @@
       {#each items as item (item.href)}
         {@render link(item, true)}
       {/each}
+      <div class="text-fg-muted flex items-center justify-between py-1 pl-3 text-sm">
+        {t('nav.language')}
+        <LanguagePicker />
+      </div>
     </div>
   {/if}
 </nav>

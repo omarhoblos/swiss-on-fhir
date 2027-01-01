@@ -15,8 +15,8 @@
 -->
 
 <script lang="ts">
+  import { t } from '#lib/i18n/i18n.svelte.ts';
   import ChevronDown from '#lib/icons/ChevronDown.svelte';
-  import type { Suggestion } from '#lib/fhir/known-headers.ts';
 
   /**
    * A text box with a list of suggestions: the ARIA 1.2 editable combobox
@@ -44,7 +44,7 @@
     class: klass = ''
   }: {
     value?: string;
-    options: readonly Suggestion[];
+    options: readonly { value: string; description?: string }[];
     /** The input's accessible name. */
     label: string;
     /** Names the list, and the chevron as "Show <listLabel>". */
@@ -93,7 +93,7 @@
     active = -1;
   }
 
-  function pick(option: Suggestion) {
+  function pick(option: { value: string }) {
     value = option.value;
     close();
     onselect?.(option.value);
@@ -166,8 +166,8 @@
   <button
     type="button"
     tabindex="-1"
-    aria-label="Show {listLabel}"
-    title="Show {listLabel}"
+    aria-label={t('common.showList', { list: listLabel })}
+    title={t('common.showList', { list: listLabel })}
     onmousedown={(e) => e.preventDefault()}
     onclick={toggle}
     class="text-fg-muted hover:text-fg hover:bg-surface-2 absolute inset-y-0 right-1 my-auto h-6 rounded px-1"

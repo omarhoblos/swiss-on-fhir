@@ -33,6 +33,7 @@ const ROOT = [
   'docker/',
   'e2e/',
   'scripts/',
+  'static/',
   'config/env.template.json',
   'compose.yaml',
   'Dockerfile',

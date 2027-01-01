@@ -15,12 +15,15 @@
 -->
 
 <script lang="ts">
+  import { t } from '#lib/i18n/i18n.svelte.ts';
+  import Message from '#lib/i18n/Message.svelte';
   import { untrack } from 'svelte';
   import { config } from '#lib/config/config.svelte.ts';
   import { session } from '#lib/auth/session.svelte.ts';
   import SessionSlots from '#lib/components/SessionSlots.svelte';
   import { parseFhirUser } from '#lib/smart/context.ts';
   import type { ContextValue } from '#lib/smart/types.ts';
+  import type { PlainMessageKey } from '#lib/i18n/types.ts';
   import Alert from '#lib/components/ui/Alert.svelte';
   import Card from '#lib/components/ui/Card.svelte';
   import Spinner from '#lib/components/ui/Spinner.svelte';
@@ -47,10 +50,10 @@
   }
 
   const summary = [
-    { key: 'fhirBaseUrl' as const, label: 'FHIR base' },
-    { key: 'authIssuer' as const, label: 'Authorization server' },
-    { key: 'clientId' as const, label: 'Client ID' }
-  ];
+    { key: 'fhirBaseUrl', label: 'session.summaryFhirBase' },
+    { key: 'authIssuer', label: 'session.summaryIssuer' },
+    { key: 'clientId', label: 'session.summaryClientId' }
+  ] as const;
 
   const fhirUser = $derived(
     session.context?.fhirUser.value
@@ -102,6 +105,25 @@
     messageOk = result.ok;
   }
 
+  const idTokenNote = $derived.by(() => {
+    if (!session.tokens?.id_token) return t('idToken.none');
+    const check = session.current?.idTokenCheck;
+    if (!check) return t('idToken.unchecked');
+    const atRefresh = check.at === 'refresh';
+    if (!check.verified) {
+      return t(atRefresh ? 'idToken.failedAtRefresh' : 'idToken.failedAtSignIn', {
+        findings: check.findings.join(' ')
+      });
+    }
+    const held = t(atRefresh ? 'idToken.verifiedAtRefresh' : 'idToken.verifiedAtSignIn');
+    if (!check.skippedKeySets?.length) return held;
+    const keys = t('idToken.otherKeySet', {
+      keySet: check.keySet ?? '',
+      skipped: check.skippedKeySets.join(', ')
+    });
+    return `${held} ${keys}`;
+  });
+
   function contextLine(label: string, value: ContextValue) {
     return { label, value };
   }
@@ -116,33 +138,32 @@
       : []
   );
 
-  const SOURCE_NOTES: Record<string, string> = {
-    'token-response': 'from the token response (authoritative)',
-    'id-token': 'from an ID token claim (see the ID token panel for whether it verified)',
-    'access-token':
-      'from an access token claim — non-normative, since the access token is opaque to clients by spec',
-    none: 'not provided'
-  };
+  const SOURCE_NOTES = {
+    'token-response': 'context.fromTokenResponse',
+    'id-token': 'context.fromIdToken',
+    'access-token': 'context.fromAccessToken',
+    none: 'context.notProvided'
+  } as const satisfies Record<ContextValue['source'], PlainMessageKey>;
 </script>
 
 <div class="space-y-6">
   <header>
     <div class="flex items-center gap-3">
-      <h1 class="text-2xl font-semibold">Session</h1>
+      <h1 class="text-2xl font-semibold">{t('session.title')}</h1>
       <!-- Set only by Refresh now and Revoke. -->
-      {#if spinnerVisible}<Spinner label="Updating the session" />{/if}
+      {#if spinnerVisible}<Spinner label={t('session.updating')} />{/if}
     </div>
     <p class="text-fg-muted mt-1 text-sm">
-      Inspect the tokens, launch context and granted scopes for the current session.
+      {t('session.intro')}
     </p>
     <div class="mt-3"><SessionSlots /></div>
   </header>
 
   {#if config.loadError}
-    <Alert severity="error" title="Runtime configuration could not be loaded">
+    <Alert severity="error" title={t('session.configNotLoaded')}>
       <p>{config.loadError}</p>
       <p class="mt-2">
-        Running on built-in defaults. <a class="underline" href="/config">Open Configuration</a>.
+        <Message key="session.onDefaults" links={{ config: '/config' }} />
       </p>
     </Alert>
   {/if}
@@ -152,7 +173,7 @@
   {/if}
 
   {#if session.current?.tokenFindings?.length}
-    <Alert severity="warning" title="The token response did not conform">
+    <Alert severity="warning" title={t('session.nonConforming')}>
       <ul class="list-inside list-disc space-y-0.5">
         {#each session.current.tokenFindings as finding, i (i)}
           <li>{finding}</li>
@@ -162,10 +183,9 @@
   {/if}
 
   {#if session.refreshTokenSpent}
-    <Alert severity="warning" title="This refresh token was already used by another tab">
+    <Alert severity="warning" title={t('session.spentTitle')}>
       <p>
-        Sending it again may make the server revoke the whole token family, the other tab&rsquo;s
-        included. Reload the tokens that tab stored, or send this one to test reuse detection.
+        {t('session.spentBody')}
       </p>
       <div class="mt-2 flex flex-wrap gap-2">
         <button
@@ -174,12 +194,12 @@
           onclick={() => {
             session.reload();
             message = session.refreshTokenSpent
-              ? 'Storage holds no newer tokens for this tab: session storage is per tab.'
-              : 'Reloaded the tokens from storage.';
+              ? t('session.noNewerTokens')
+              : t('session.reloaded');
             messageOk = !session.refreshTokenSpent;
           }}
         >
-          Reload tokens from storage
+          {t('session.reloadTokens')}
         </button>
         <button
           type="button"
@@ -187,7 +207,7 @@
           disabled={session.busy}
           onclick={() => doRefresh(true)}
         >
-          Send anyway (tests reuse detection)
+          {t('session.sendAnyway')}
         </button>
       </div>
     </Alert>
@@ -195,35 +215,34 @@
 
   {#if session.lastError}
     <Alert severity="error" title={session.lastError.error}>
-      <p>{session.lastError.error_description ?? 'No description was provided.'}</p>
+      <p>{session.lastError.error_description ?? t('session.noErrorDescription')}</p>
     </Alert>
   {/if}
 
   {#if session.staleConfig}
-    <Alert severity="warning" title="These tokens were issued under different settings">
+    <Alert severity="warning" title={t('session.staleTitle')}>
       <p>
         {#if session.staleFields.length > 0}
-          Changed since the launch: {session.staleFields.join(', ')}.
+          {t('session.staleFields', { fields: session.staleFields.join(', ') })}
         {:else}
-          The authorization configuration has changed since these tokens were issued.
+          {t('session.staleConfig')}
         {/if}
       </p>
-      <p class="mt-2">The tokens are still shown, but no longer match the Configuration page.</p>
+      <p class="mt-2">{t('session.staleNote')}</p>
       {#if session.secretWithheld}
         <p class="mt-2">
-          Refresh and Revoke will not send the configured client secret: it belongs to another
-          authorization server or client.
+          {t('session.secretWithheld')}
         </p>
       {/if}
     </Alert>
   {/if}
 
   {#if !session.isAuthenticated}
-    <Card title="No active session">
-      <p class="text-fg-muted text-sm">No access token yet.</p>
+    <Card title={t('session.none')}>
+      <p class="text-fg-muted text-sm">{t('session.noToken')}</p>
       {#if session.heldSlots.length > 0}
         <p class="text-fg-muted mt-1 text-sm">
-          Another launch type holds tokens for this environment; pick it above.
+          {t('session.otherSlotHolds')}
         </p>
       {/if}
       <div class="mt-3 flex flex-wrap gap-3">
@@ -231,18 +250,18 @@
           href="/launch"
           class="bg-primary text-on-primary rounded-md px-3 py-1.5 text-sm font-medium"
         >
-          Start a launch
+          {t('session.startLaunch')}
         </a>
         <a
           href="/diagnostics"
           class="border-border-control text-fg-muted hover:text-fg rounded-md border px-3 py-1.5 text-sm"
         >
-          Check the configuration first
+          {t('session.checkConfig')}
         </a>
       </div>
     </Card>
   {:else}
-    <Card title="Access token lifetime">
+    <Card title={t('session.lifetime')}>
       {#snippet actions()}
         <div class="flex flex-wrap gap-2">
           <button
@@ -251,7 +270,7 @@
             disabled={session.busy}
             onclick={() => doRefresh()}
           >
-            {session.busy ? 'Working…' : 'Refresh now'}
+            {session.busy ? t('session.working') : t('session.refreshNow')}
           </button>
           <button
             type="button"
@@ -259,17 +278,17 @@
             disabled={session.busy}
             onclick={doRevoke}
           >
-            Revoke
+            {t('session.revoke')}
           </button>
           <button
             type="button"
             class="border-border-control text-fg-muted hover:text-fg rounded border px-2 py-1 text-xs"
             onclick={() => {
               session.clear();
-              message = 'Local tokens discarded.';
+              message = t('session.discarded');
             }}
           >
-            Discard locally
+            {t('session.discard')}
           </button>
         </div>
       {/snippet}
@@ -278,7 +297,7 @@
 
       <label class="text-fg-muted mt-3 flex cursor-pointer items-center gap-2 text-xs">
         <input type="checkbox" bind:checked={showRefreshScope} class="accent-primary h-3.5 w-3.5" />
-        Request a narrower scope on refresh
+        {t('session.narrowScope')}
       </label>
       {#if showRefreshScope}
         <input
@@ -288,15 +307,13 @@
           class="border-border-control bg-bg mt-1.5 w-full rounded-md border px-2 py-1.5 font-mono text-xs"
         />
         <p class="text-fg-muted mt-1 text-xs">
-          Checks that the server narrows the scope instead of re-issuing everything.
+          {t('session.narrowScopeHelp')}
         </p>
       {/if}
 
       {#if !session.current?.tokens.refresh_token}
         <p class="text-fg-muted mt-2 text-xs">
-          No refresh token, so &ldquo;Refresh now&rdquo; will fail. It needs the
-          <code class="font-mono">offline_access</code> scope and the Refresh Token flow enabled for your
-          client.
+          <Message key="session.noRefreshToken" />
         </p>
       {/if}
 
@@ -305,17 +322,16 @@
       {:else}
         <p class="mt-2 text-xs">
           <a href={logout.url} class="text-primary hover:underline">
-            Log out at the identity provider
+            {t('session.logOut')}
           </a>
         </p>
       {/if}
     </Card>
 
-    <Card title="Launch context" subtitle="Where each value came from.">
+    <Card title={t('context.title')} subtitle={t('context.subtitle')}>
       {#if contextRows.every((r) => !r.value.value)}
         <p class="text-fg-muted text-sm">
-          No launch context returned. Expected unless you requested a
-          <code class="font-mono text-xs">launch</code> scope.
+          <Message key="context.none" />
         </p>
       {:else}
         <dl class="space-y-2">
@@ -325,13 +341,18 @@
                 <dt class="text-fg-muted w-24 shrink-0 font-mono text-xs">{row.label}</dt>
                 <dd class="font-mono text-sm">{row.value.value}</dd>
                 <span class="text-fg-muted text-[10px] italic">
-                  {SOURCE_NOTES[row.value.source]}
+                  {t(SOURCE_NOTES[row.value.source])}
                 </span>
               </div>
               {#if row.value.conflict}
                 <p class="text-warning pl-26 text-xs">
-                  Conflicting value <span class="font-mono">{row.value.conflict.value}</span>
-                  {SOURCE_NOTES[row.value.conflict.source]}. Two sources disagree: a server bug.
+                  <Message
+                    key="context.conflict"
+                    params={{
+                      value: row.value.conflict.value,
+                      source: t(SOURCE_NOTES[row.value.conflict.source])
+                    }}
+                  />
                 </p>
               {/if}
             {/if}
@@ -340,19 +361,18 @@
 
         {#if fhirUser}
           <div class="border-border mt-3 border-t pt-3 text-xs">
-            <p class="font-medium">fhirUser resolves to</p>
+            <p class="font-medium">{t('context.fhirUser')}</p>
             <p class="text-fg-muted mt-0.5 font-mono">
               {fhirUser.resourceType}/{fhirUser.id}
             </p>
             {#if fhirUser.unexpectedType}
               <p class="text-warning mt-1">
-                <code class="font-mono">{fhirUser.unexpectedType}</code> is outside the resource types
-                SMART permits for fhirUser (Patient, Practitioner, PractitionerRole, RelatedPerson, Person).
+                <Message key="context.fhirUserType" params={{ type: fhirUser.unexpectedType }} />
               </p>
             {/if}
             {#if fhirUser.crossOrigin}
               <p class="text-warning mt-1">
-                Points at another origin than your FHIR base, so fetching it is likely CORS-blocked.
+                {t('context.fhirUserOrigin')}
               </p>
             {/if}
           </div>
@@ -369,7 +389,7 @@
 
       {#if session.context && Object.keys(session.context.extras).length > 0}
         <div class="border-border mt-3 border-t pt-3">
-          <p class="text-xs font-medium">Additional parameters returned by your server</p>
+          <p class="text-xs font-medium">{t('context.extras')}</p>
           <dl class="mt-1 space-y-0.5">
             {#each Object.entries(session.context.extras) as [key, value] (key)}
               <div class="flex gap-2 font-mono text-[11px]">
@@ -383,51 +403,43 @@
     </Card>
 
     {#if session.scopeDiff && session.grantedScopes}
-      <Card title="Granted vs Requested Scopes" subtitle="What you actually hold.">
+      <Card title={t('scopes.title')} subtitle={t('scopes.subtitle')}>
         <ScopeDiff diff={session.scopeDiff} source={session.grantedScopes.source} />
       </Card>
     {/if}
 
-    <Card title="Tokens">
+    <Card title={t('tokens.title')}>
       {#snippet actions()}
         <button
           type="button"
           class="text-primary text-xs hover:underline"
           onclick={() => explainClaim(null)}
         >
-          Glossary
+          {t('glossary.title')}
         </button>
       {/snippet}
       <div class="-mx-4 -my-3">
         <TokenPanel
-          title="Access token"
+          title={t('tokens.access')}
           token={session.tokens?.access_token}
           header={session.accessTokenJwt?.header}
           claims={session.accessTokenJwt?.claims}
           onclaim={explainClaim}
-          note={session.accessTokenJwt
-            ? 'A JWT, so its claims are shown. Clients should treat access tokens as opaque, so do not rely on them.'
-            : 'Opaque, as the specification expects. Nothing to decode.'}
+          note={session.accessTokenJwt ? t('tokens.accessJwt') : t('tokens.accessOpaque')}
         />
         <TokenPanel
-          title="ID token"
+          title={t('tokens.id')}
           token={session.tokens?.id_token}
           header={session.idTokenJwt?.header}
           claims={session.idTokenJwt?.claims}
           onclaim={explainClaim}
-          note={!session.tokens?.id_token
-            ? 'No ID token was issued. That needs the openid scope.'
-            : session.current?.idTokenCheck?.verified
-              ? `Signature, issuer, audience, expiry${session.current.idTokenCheck.at === 'refresh' ? ' and subject were checked at the last refresh' : ' and nonce were checked at sign-in'} and held up.${session.current.idTokenCheck.skippedKeySets?.length ? ` The keys came from ${session.current.idTokenCheck.keySet}; the preferred jwks_uri (${session.current.idTokenCheck.skippedKeySets.join(', ')}) did not answer.` : ''}`
-              : session.current?.idTokenCheck
-                ? `Checked at ${session.current.idTokenCheck.at === 'refresh' ? 'the last refresh' : 'sign-in'} and NOT verified: ${session.current.idTokenCheck.findings.join(' ')} The claims below are shown as sent, not as trusted.`
-                : 'This token was not checked at sign-in (it predates that check). Its claims are shown as sent, not as trusted.'}
+          note={idTokenNote}
         />
         <TokenPanel
-          title="Refresh token"
+          title={t('tokens.refresh')}
           token={session.tokens?.refresh_token}
           sensitive
-          note="Long-lived and sensitive: it mints new access tokens without the user."
+          note={t('tokens.refreshNote')}
         />
       </div>
     </Card>
@@ -435,26 +447,26 @@
     <ClaimGlossary bind:open={glossaryOpen} bind:entry={glossaryEntry} />
   {/if}
 
-  <Card title="Effective configuration" subtitle="What a launch would use right now.">
+  <Card title={t('session.effectiveConfig')} subtitle={t('session.effectiveConfigNote')}>
     {#snippet actions()}
-      <a href="/config" class="text-primary text-xs hover:underline">Edit</a>
+      <a href="/config" class="text-primary text-xs hover:underline">{t('session.edit')}</a>
     {/snippet}
 
     <dl class="space-y-1.5">
       {#each summary as row (row.key)}
         <div class="flex flex-wrap items-baseline gap-2">
-          <dt class="text-fg-muted w-44 shrink-0 text-xs">{row.label}</dt>
+          <dt class="text-fg-muted w-44 shrink-0 text-xs">{t(row.label)}</dt>
           <dd class="font-mono text-sm break-all">{config.current[row.key] || '—'}</dd>
           <SourceBadge source={config.sourceOf(row.key)} />
         </div>
       {/each}
       <div class="flex flex-wrap items-baseline gap-2">
-        <dt class="text-fg-muted w-44 shrink-0 text-xs">Redirect URI</dt>
+        <dt class="text-fg-muted w-44 shrink-0 text-xs">{t('common.redirectUri')}</dt>
         <dd class="font-mono text-sm break-all">{config.redirectUri}</dd>
-        <span class="text-fg-muted text-[10px] italic">derived</span>
+        <span class="text-fg-muted text-[10px] italic">{t('session.derived')}</span>
       </div>
       <div class="flex flex-wrap items-baseline gap-2">
-        <dt class="text-fg-muted w-44 shrink-0 text-xs">Scopes</dt>
+        <dt class="text-fg-muted w-44 shrink-0 text-xs">{t('session.scopes')}</dt>
         <dd class="font-mono text-xs break-all">{config.current.scopes}</dd>
         <SourceBadge source={config.sourceOf('scopes')} />
       </div>
@@ -462,7 +474,7 @@
 
     {#if config.overriddenKeys.length > 0}
       <p class="text-warning mt-3 text-xs">
-        {config.overriddenKeys.length} setting(s) overridden in this browser.
+        {t('session.overridden', { count: config.overriddenKeys.length })}
       </p>
     {/if}
   </Card>

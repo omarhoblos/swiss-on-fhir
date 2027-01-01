@@ -164,7 +164,7 @@ const screens: [string, (page: Page) => Promise<void>][] = [
       await page.locator('#environments-import').fill('CLIENT_ID=contrast-client');
       await page.getByRole('button', { name: 'Preview' }).click();
       await page.getByRole('button', { name: 'Apply to Default' }).click();
-      await page.getByText('Applied 1 setting(s)').waitFor();
+      await page.getByText('Applied 1 setting').waitFor();
     }
   ],
   [

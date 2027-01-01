@@ -39,4 +39,7 @@ services:
     # format the Config page exports. Mount the file read-only, world-readable:
     # volumes:
     #   - ./environments.json:/etc/swiss-environments/environments.json:ro
+    # Translations, or your own wording in en.json. Mount the folder rather
+    # than one file, so an edit shows on the next refresh:
+    #   - ./locales:/usr/share/nginx/html/locales:ro
     restart: unless-stopped

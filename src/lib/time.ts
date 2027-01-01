@@ -14,6 +14,8 @@
  limitations under the License.
 */
 
+import { i18n, t } from '#lib/i18n/i18n.svelte.ts';
+
 /**
  * Small time helpers, replacing dayjs.
  *
@@ -22,6 +24,9 @@
  * entry in angular.json, and the old code read `expirationDate['$d']` --
  * a dayjs private field, which is the kind of thing that breaks on a minor
  * version bump.
+ *
+ * Both formatters follow the interface language, so call them where the text
+ * is rendered.
  */
 
 /** Epoch SECONDS (as JWT `exp` uses) to a Date. */
@@ -30,20 +35,14 @@ export function fromEpochSeconds(seconds: number): Date {
 }
 
 export function formatAbsolute(date: Date): string {
-  return new Intl.DateTimeFormat(undefined, {
+  return new Intl.DateTimeFormat(i18n.formattingTag, {
     dateStyle: 'medium',
     timeStyle: 'long'
   }).format(date);
 }
 
-/**
- * A human countdown. Negative values read as "expired N ago" rather than a
- * misleading negative duration.
- */
-export function formatCountdown(seconds: number | null): string {
-  if (seconds === null) return 'unknown';
-
-  const expired = seconds < 0;
+/** A length of time in its two largest units, without a sign. */
+export function formatDuration(seconds: number): string {
   const total = Math.abs(Math.floor(seconds));
 
   const days = Math.floor(total / 86400);
@@ -51,13 +50,10 @@ export function formatCountdown(seconds: number | null): string {
   const minutes = Math.floor((total % 3600) / 60);
   const secs = total % 60;
 
-  let text: string;
-  if (days > 0) text = `${days}d ${hours}h`;
-  else if (hours > 0) text = `${hours}h ${minutes}m`;
-  else if (minutes > 0) text = `${minutes}m ${secs}s`;
-  else text = `${secs}s`;
-
-  return expired ? `expired ${text} ago` : text;
+  if (days > 0) return t('duration.days', { days, hours });
+  if (hours > 0) return t('duration.hours', { hours, minutes });
+  if (minutes > 0) return t('duration.minutes', { minutes, seconds: secs });
+  return t('duration.seconds', { seconds: secs });
 }
 
 /** Seconds of clock disagreement worth surfacing as skew. */

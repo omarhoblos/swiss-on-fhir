@@ -14,11 +14,15 @@
  limitations under the License.
 -->
 
+<script lang="ts">
+  import { d } from '#lib/i18n/docs.svelte.ts';
+</script>
+
 <svg
   class="dg block h-auto w-full min-w-180"
   viewBox="0 0 940 170"
   role="img"
-  aria-label="Endpoints come from three documents in order of trust: smart-configuration, openid-configuration, then the CapabilityStatement. The highest source with a value wins per endpoint; conflicts and non-http values are reported."
+  aria-label={d('diagramDiscoveryOrder.description')}
 >
   <defs>
     <marker
@@ -43,7 +47,7 @@
     1
   </text>
   <text class="c" x="60" y="40">smart-configuration</text>
-  <text class="cs" x="236" y="40">&#123;FHIR base&#125;/.well-known/smart-configuration</text>
+  <text class="cs" x="236" y="40">{d('diagramDiscoveryOrder.fhirBaseWellKnownSmart')}</text>
 
   <rect class="box" x="16" y="62" width="520" height="38" rx="6" />
   <circle class="step" cx="38" cy="81" r="10" /><text
@@ -67,18 +71,22 @@
     3
   </text>
   <text class="c" x="60" y="132">capability-statement</text>
-  <text class="cs" x="236" y="132">&#123;FHIR base&#125;/metadata, SMART 1.0 extension</text>
+  <text class="cs" x="236" y="132">{d('diagramDiscoveryOrder.fhirBaseMetadataSMART1')}</text>
 
   <path class="ln" d="M536 35 H566 V127 H536 M536 81 H566" />
   <path class="la" d="M566 58 H616" marker-end="url(#s3a)" />
-  <text class="m" x="591" y="50" text-anchor="middle">per key</text>
+  <text class="m" x="591" y="50" text-anchor="middle">{d('diagramDiscoveryOrder.perKey')}</text>
 
   <rect class="box-a" x="620" y="12" width="304" height="62" rx="6" />
   <text class="c ta" x="772" y="37" text-anchor="middle">diagnostics.endpoints</text>
-  <text class="m" x="772" y="57" text-anchor="middle">the highest source with a value wins</text>
+  <text class="m" x="772" y="57" text-anchor="middle">
+    {d('diagramDiscoveryOrder.theHighestSourceWithA')}
+  </text>
 
   <rect class="box" x="620" y="86" width="304" height="72" rx="6" />
-  <text class="t" x="634" y="108">Kept as findings</text>
-  <text class="m" x="634" y="127">disagreements: "Discovery documents agree"</text>
-  <text class="m" x="634" y="144">non-http(s) values are dropped, never used</text>
+  <text class="t" x="634" y="108">{d('diagramDiscoveryOrder.keptAsFindings')}</text>
+  <text class="m" x="634" y="127">
+    {d('diagramDiscoveryOrder.disagreementsDiscoveryDocumentsAgree')}
+  </text>
+  <text class="m" x="634" y="144">{d('diagramDiscoveryOrder.nonHttpSValuesAre')}</text>
 </svg>

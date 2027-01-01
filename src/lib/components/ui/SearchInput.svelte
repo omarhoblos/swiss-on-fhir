@@ -15,6 +15,7 @@
 -->
 
 <script lang="ts">
+  import { t } from '#lib/i18n/i18n.svelte.ts';
   import Close from '#lib/icons/Close.svelte';
 
   /**
@@ -61,8 +62,8 @@
     <button
       type="button"
       onclick={clear}
-      aria-label="Clear search"
-      title="Clear search"
+      aria-label={t('common.clearSearch')}
+      title={t('common.clearSearch')}
       class="text-fg-muted hover:text-fg hover:bg-surface-2 absolute inset-y-0 right-1 my-auto h-6 rounded p-1"
     >
       <Close class="h-4 w-4" />

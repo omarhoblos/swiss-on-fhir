@@ -15,9 +15,12 @@
 -->
 
 <script lang="ts">
+  import { t } from '#lib/i18n/i18n.svelte.ts';
+  import Message from '#lib/i18n/Message.svelte';
   import { onMount, untrack } from 'svelte';
   import { config } from '#lib/config/config.svelte.ts';
   import { session } from '#lib/auth/session.svelte.ts';
+  import type { PlainMessageKey } from '#lib/i18n/types.ts';
   import type { LaunchType } from '#lib/environments/types.ts';
   import {
     describeResult,
@@ -33,10 +36,10 @@
     patientWithEobQuery
   } from '#lib/fhir/url.ts';
   import { SvelteMap } from 'svelte/reactivity';
-  import { readServerName, requestBaseOf, requestTitle } from '#lib/fhir/server-name.ts';
+  import { readServerName, requestBaseOf } from '#lib/fhir/server-name.ts';
   import { isCleartextRemote, originOf } from '#lib/url.ts';
   import { isSecretHeader } from '#lib/http/exchange.ts';
-  import { CORS_HINT, isAuthorizationIssue } from '#lib/fhir/operation-outcome.ts';
+  import { isAuthorizationIssue } from '#lib/fhir/operation-outcome.ts';
   import { explainDenial, type SentCredential } from '#lib/fhir/denial.ts';
   import Markdown from '#lib/components/Markdown.svelte';
   import Alert from '#lib/components/ui/Alert.svelte';
@@ -80,25 +83,25 @@
    * switching from the nav brings up a tab for that environment.
    */
   requestTabs.load();
-  const t = $derived(requestTabs.selected!);
+  const selectedTab = $derived(requestTabs.selected!);
 
-  // Read-only views of the tab, for the code below; writes go to `t`.
-  const method = $derived(t.method);
-  const query = $derived(t.query);
-  const body = $derived(t.body);
-  const bodyFormat = $derived(t.bodyFormat);
-  const responseFormat = $derived(t.responseFormat);
-  const enableWrites = $derived(t.enableWrites);
-  const loading = $derived(t.loading);
-  const response = $derived(t.response);
-  const denial = $derived(t.denial);
-  const error = $derived(t.error);
-  const sentUrl = $derived(t.sentUrl);
-  const configAtResult = $derived(t.configAtResult);
-  const lastSent = $derived(t.lastSent);
-  const askedFor = $derived(t.askedFor);
-  const formatNote = $derived(t.formatNote);
-  const cancelled = $derived(t.cancelled);
+  // Read-only views of the tab, for the code below; writes go to `selectedTab`.
+  const method = $derived(selectedTab.method);
+  const query = $derived(selectedTab.query);
+  const body = $derived(selectedTab.body);
+  const bodyFormat = $derived(selectedTab.bodyFormat);
+  const responseFormat = $derived(selectedTab.responseFormat);
+  const enableWrites = $derived(selectedTab.enableWrites);
+  const loading = $derived(selectedTab.loading);
+  const response = $derived(selectedTab.response);
+  const denial = $derived(selectedTab.denial);
+  const error = $derived(selectedTab.error);
+  const sentUrl = $derived(selectedTab.sentUrl);
+  const configAtResult = $derived(selectedTab.configAtResult);
+  const lastSent = $derived(selectedTab.lastSent);
+  const askedFor = $derived(selectedTab.askedFor);
+  const formatNote = $derived(selectedTab.formatNote);
+  const cancelled = $derived(selectedTab.cancelled);
 
   let headers = $state<Record<string, string>>({});
   let authorize = $state(true);
@@ -126,11 +129,11 @@
    * Following the configuration here is how a token issued by one server got
    * sent to another.
    */
-  const SLOT_LABELS: Record<LaunchType, string> = {
-    standalone: 'standalone',
-    ehr: 'EHR launch',
-    'backend-services': 'Backend Services'
-  };
+  const SLOT_LABELS = {
+    standalone: 'fhir.slotStandalone',
+    ehr: 'launchMode.ehr',
+    'backend-services': 'config.backend'
+  } as const satisfies Record<LaunchType, PlainMessageKey>;
 
   const sessionBase = $derived(session.current?.configSnapshot.fhirBaseUrl ?? '');
   const base = $derived(sessionBase || config.current.fhirBaseUrl);
@@ -261,11 +264,11 @@
 
   const searchStatus = $derived.by(() => {
     if (!appliedQuery) return '';
-    if (matches.length === 0) return `No matches for “${responseQuery.trim()}”.`;
+    if (matches.length === 0) return t('fhir.noMatch', { query: responseQuery.trim() });
     if (currentMatch >= 0) {
-      return `Match ${currentMatch + 1} of ${matches.length}. Enter for the next, Shift+Enter for the previous.`;
+      return t('fhir.matchOf', { position: currentMatch + 1, total: matches.length });
     }
-    return `${matches.length} ${matches.length === 1 ? 'match' : 'matches'}. Enter steps through them.`;
+    return t('fhir.matches', { count: matches.length });
   });
 
   function onResponseSearchKey(event: KeyboardEvent) {
@@ -327,8 +330,10 @@
   const formatMismatch = $derived.by(() => {
     if (askedFor === null || receivedFormat === null || receivedFormat === askedFor) return null;
     const contentType = response?.exchange.response?.headers?.['content-type'];
-    const sent = contentType ? ` (Content-Type: ${contentType})` : '';
-    return `Asked for ${FORMAT_NAME[askedFor]}; the server answered with ${FORMAT_NAME[receivedFormat]}${sent}. It may not support ${FORMAT_NAME[askedFor]}.`;
+    const formats = { asked: FORMAT_NAME[askedFor], received: FORMAT_NAME[receivedFormat] };
+    return contentType
+      ? t('fhir.formatMismatchType', { ...formats, contentType })
+      : t('fhir.formatMismatch', formats);
   });
 
   /**
@@ -338,14 +343,17 @@
    */
   function chooseResponseFormat(format: BodyFormat) {
     if (format === responseFormat) return;
-    t.responseFormat = format;
-    t.formatNote = null;
+    selectedTab.responseFormat = format;
+    selectedTab.formatNote = null;
     if (!lastSent) return;
     if (lastSent.method === 'GET') {
       void send(lastSent.query, 'GET');
       return;
     }
-    t.formatNote = `${FORMAT_NAME[format]} applies from the next request. The last one was a ${lastSent.method}, which is not sent again: it could change data on the server.`;
+    selectedTab.formatNote = t('fhir.formatNext', {
+      format: FORMAT_NAME[format],
+      method: lastSent.method
+    });
   }
 
   /** Warns when the FHIR base moved after a result was rendered. */
@@ -400,7 +408,7 @@
   async function send(overrideQuery?: string, overrideMethod?: FhirMethod) {
     // The tab this request belongs to: its answer goes there, even if
     // another tab is on screen by the time it arrives.
-    const tab = t;
+    const tab = selectedTab;
     const q = overrideQuery ?? tab.query;
     const m = overrideMethod ?? tab.method;
     if (!hasTarget(q, m)) return;
@@ -483,62 +491,66 @@
   }
 
   function cancel() {
-    t.abort();
-    t.cancelled = true;
+    selectedTab.abort();
+    selectedTab.cancelled = true;
   }
 </script>
 
 <div class="space-y-6">
   <header>
-    <h1 class="text-2xl font-semibold">FHIR API</h1>
+    <h1 class="text-2xl font-semibold">{t('fhir.title')}</h1>
     <p class="text-fg-muted mt-1 text-sm">
-      Send requests to <code class="font-mono text-xs">{base || '(no FHIR base configured)'}</code>.
-      Relative paths resolve against the base; an absolute URL is used as-is.
+      <Message key="fhir.intro" params={{ base: base || t('fhir.noBase') }} />
     </p>
     {#if session.isAuthenticated}
       <p class="text-fg-muted mt-1 text-sm" data-testid="token-slot">
-        Using the {SLOT_LABELS[session.slot]} session&rsquo;s token.
-        <a class="underline" href="/">Change it on the Session page</a>.
+        {t('fhir.usingToken', { session: t(SLOT_LABELS[session.slot]) })}
+        <Message key="fhir.changeSession" links={{ session: '/' }} />
       </p>
     {/if}
   </header>
 
   <RequestTabStrip panelId="request-panel" />
 
-  <div id="request-panel" role="tabpanel" aria-labelledby="request-tab-{t.id}" class="space-y-6">
+  <div
+    id="request-panel"
+    role="tabpanel"
+    aria-labelledby="request-tab-{selectedTab.id}"
+    class="space-y-6"
+  >
     {#if baseDiffersFromConfig}
-      <Alert severity="warning" title="Using the FHIR base this session was issued for">
+      <Alert severity="warning" title={t('fhir.sessionBase')}>
         <p>
-          Requests go to <code class="font-mono text-xs break-all">{sessionBase}</code>, where the
-          token was issued. To query the configured base,
-          <code class="font-mono text-xs break-all">{config.current.fhirBaseUrl}</code>,
-          <a class="underline" href="/launch">start a launch</a> against it or type an absolute URL.
+          <Message
+            key="fhir.sessionBaseNote"
+            params={{ base: sessionBase, configured: config.current.fhirBaseUrl }}
+            links={{ launch: '/launch' }}
+          />
         </p>
       </Alert>
     {/if}
 
     {#if !session.isAuthenticated}
-      <Alert severity="info" title="No access token">
+      <Alert severity="info" title={t('fhir.noToken')}>
         <p>
-          Requests are sent unauthenticated. <a class="underline" href="/launch">Start a launch</a>
-          to test authenticated queries.
+          <Message key="fhir.noTokenNote" links={{ launch: '/launch' }} />
         </p>
       </Alert>
     {:else if session.isExpired}
-      <Alert severity="warning" title="The access token has expired">
+      <Alert severity="warning" title={t('fhir.expired')}>
         <p>
-          Requests will probably be rejected. <a class="underline" href="/">Refresh it</a> first.
+          <Message key="fhir.expiredNote" links={{ session: '/' }} />
         </p>
       </Alert>
     {/if}
 
-    <Card title={requestTitle(serverName)}>
+    <Card title={serverName ? t('fhir.requestTo', { server: serverName }) : t('fhir.request')}>
       <div class="space-y-3">
         <div class="flex flex-wrap gap-2">
           <select
-            bind:value={t.method}
+            bind:value={selectedTab.method}
             class="border-border-control bg-bg rounded-md border py-1.5 pr-7 pl-2 font-mono text-sm"
-            aria-label="HTTP method"
+            aria-label={t('fhir.method')}
           >
             {#each METHODS as m (m)}
               <option value={m}>{m}</option>
@@ -546,14 +558,14 @@
           </select>
           <input
             type="text"
-            bind:value={t.query}
+            bind:value={selectedTab.query}
             placeholder="Patient?_id=patient-a"
             spellcheck="false"
             onkeydown={(e) => {
               if (e.key === 'Enter' && !blocked) void send();
             }}
             class="border-border-control bg-bg min-w-48 flex-1 rounded-md border px-2 py-1.5 font-mono text-sm"
-            aria-label="FHIR query"
+            aria-label={t('fhir.query')}
           />
           {#if loading}
             <button
@@ -561,7 +573,7 @@
               class="border-border-control text-fg-muted hover:text-fg rounded-md border px-3 py-1.5 text-sm"
               onclick={cancel}
             >
-              Cancel
+              {t('common.cancel')}
             </button>
           {:else}
             <button
@@ -570,7 +582,7 @@
               disabled={!hasTarget(query, method) || blocked || Boolean(needsBody && bodyError)}
               onclick={() => void send()}
             >
-              Send
+              {t('fhir.send')}
             </button>
           {/if}
         </div>
@@ -582,10 +594,10 @@
             onchange={(e) => rememberAuthPreference(e.currentTarget.checked)}
             class="accent-primary h-3.5 w-3.5"
           />
-          Attach the bearer token
+          {t('fhir.attachToken')}
           {#if Object.keys(headers).some((h) => h.toLowerCase() === 'authorization')}
             <span class="text-warning">
-              &mdash; your own Authorization header takes precedence over this
+              {t('fhir.ownAuthorization')}
             </span>
           {/if}
         </label>
@@ -593,34 +605,34 @@
           <label class="text-warning flex cursor-pointer items-start gap-2 text-xs">
             <input
               type="checkbox"
-              bind:checked={t.allowCrossOriginToken}
+              bind:checked={selectedTab.allowCrossOriginToken}
               class="accent-primary mt-0.5 h-3.5 w-3.5"
             />
             <span>
-              <span class="font-medium">{otherOrigin}</span> is not the FHIR base. Tick to send it the
-              bearer token and your credential headers.
+              <Message key="fhir.otherOrigin" params={{ origin: otherOrigin }} />
             </span>
           </label>
         {/if}
         {#if response?.tokenWithheld}
           <p class="text-warning text-xs">
-            The bearer token was not sent: <span class="font-mono">{response.tokenWithheld}</span> is
-            not the FHIR base.
+            <Message key="fhir.tokenWithheld" params={{ origin: response.tokenWithheld }} />
           </p>
         {/if}
         {#if response?.credentialsWithheld}
           <p class="text-warning text-xs">
-            Not sent: your <span class="font-mono">
-              {response.credentialsWithheld.headers.join(', ')}
-            </span>
-            {response.credentialsWithheld.headers.length === 1 ? 'header' : 'headers'}, because
-            <span class="font-mono">{response.credentialsWithheld.origin}</span> is not the FHIR base.
+            <Message
+              key="fhir.credentialsWithheld"
+              params={{
+                count: response.credentialsWithheld.headers.length,
+                headers: response.credentialsWithheld.headers.join(', '),
+                origin: response.credentialsWithheld.origin
+              }}
+            />
           </p>
         {/if}
         {#if cleartextCredentials}
           <p class="text-warning text-xs">
-            <span class="font-mono">{targetOrigin}</span> is plain http, so the bearer token and credential
-            headers can be read on the network.
+            <Message key="fhir.cleartext" params={{ origin: targetOrigin ?? '' }} />
           </p>
         {/if}
 
@@ -637,15 +649,15 @@
             <label class="flex cursor-pointer items-center gap-2 text-xs">
               <input
                 type="checkbox"
-                bind:checked={t.enableWrites}
+                bind:checked={selectedTab.enableWrites}
                 class="accent-primary h-3.5 w-3.5"
               />
               <span class="text-warning font-medium">
-                Enable write operations against {base}
+                {t('fhir.enableWrites', { base })}
               </span>
             </label>
             <p class="text-fg-muted mt-1 text-xs">
-              {method} can create, change or remove data on the server.
+              {t('fhir.writesNote', { method })}
             </p>
           </div>
         {/if}
@@ -653,17 +665,17 @@
         {#if needsBody}
           <div>
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <label for="fhir-body" class="text-sm font-medium">Request body</label>
+              <label for="fhir-body" class="text-sm font-medium">{t('log.requestBody')}</label>
               <ToggleSwitch
                 value={bodyFormat}
                 options={FORMATS}
-                label="Body format"
-                onchange={(f) => (t.bodyFormat = f)}
+                label={t('fhir.bodyFormat')}
+                onchange={(f) => (selectedTab.bodyFormat = f)}
               />
             </div>
             <textarea
               id="fhir-body"
-              bind:value={t.body}
+              bind:value={selectedTab.body}
               rows="8"
               spellcheck="false"
               placeholder={BODY_PLACEHOLDER[bodyFormat]}
@@ -671,27 +683,30 @@
             ></textarea>
             {#if bodyLooksLike}
               <p class="text-error mt-1 text-xs">
-                This looks like {FORMAT_NAME[bodyLooksLike]}, not {FORMAT_NAME[bodyFormat]}.
+                {t('fhir.looksLike', {
+                  actual: FORMAT_NAME[bodyLooksLike],
+                  expected: FORMAT_NAME[bodyFormat]
+                })}
                 <button
                   type="button"
                   class="text-fg underline"
-                  onclick={() => (t.bodyFormat = bodyLooksLike ?? t.bodyFormat)}
+                  onclick={() => (selectedTab.bodyFormat = bodyLooksLike ?? selectedTab.bodyFormat)}
                 >
-                  Switch to {FORMAT_NAME[bodyLooksLike]}
+                  {t('common.switchTo', { name: FORMAT_NAME[bodyLooksLike] })}
                 </button>
               </p>
             {:else if bodyError}
-              <p class="text-error mt-1 text-xs">Invalid {FORMAT_NAME[bodyFormat]}: {bodyError}</p>
+              <p class="text-error mt-1 text-xs">
+                {t('fhir.invalidBody', { format: FORMAT_NAME[bodyFormat], problem: bodyError })}
+              </p>
             {/if}
             {#if ownContentType}
               <p class="text-warning mt-1 text-xs">
-                Your own Content-Type header is sent, not
-                <code class="font-mono">{FHIR_MIME[bodyFormat]}</code>.
+                <Message key="fhir.ownContentType" params={{ type: FHIR_MIME[bodyFormat] }} />
               </p>
             {/if}
             <p class="text-fg-muted mt-1 text-xs">
-              Leave the query empty to send a transaction or batch
-              <code class="font-mono">Bundle</code> to the FHIR base.
+              <Message key="fhir.emptyQuery" />
             </p>
           </div>
         {/if}
@@ -704,8 +719,8 @@
         class="rounded-md bg-cyan-600 px-3 py-1.5 text-sm font-medium text-neutral-900 hover:brightness-105 disabled:opacity-50"
         disabled={loading}
         onclick={() => {
-          t.method = 'GET';
-          t.query = q;
+          selectedTab.method = 'GET';
+          selectedTab.query = q;
           void send(q, 'GET');
         }}
       >
@@ -713,7 +728,7 @@
       </button>
     {/snippet}
 
-    <Card title="Quick queries" subtitle="Common requests, sent with one click.">
+    <Card title={t('fhir.quick')} subtitle={t('fhir.quickNote')}>
       <div class="flex flex-wrap gap-2">
         <!-- The server's CapabilityStatement: needs no patient, and no token
            on most servers, so it is the first thing worth asking. -->
@@ -726,17 +741,16 @@
       </div>
       {#if patientId}
         <p class="text-fg-muted mt-2 text-xs">
-          Patient queries use <code class="font-mono">{patientId}</code> from the launch context.
+          <Message key="fhir.quickPatient" params={{ patient: patientId }} />
         </p>
       {:else}
         <p class="text-fg-muted mt-2 text-xs">
-          Patient queries need a patient in the launch context: launch with the
-          <code class="font-mono">launch/patient</code> scope.
+          <Message key="fhir.quickNoPatient" />
         </p>
       {/if}
     </Card>
 
-    <Card title="Response" sticky busy={loading ? 'Sending the request' : undefined}>
+    <Card title={t('fhir.response')} sticky busy={loading ? t('fhir.sendingRequest') : undefined}>
       {#snippet actions()}
         <div class="flex flex-wrap items-center justify-end gap-2">
           {#if hasTree}
@@ -745,7 +759,7 @@
               class="border-border-control text-fg-muted hover:text-fg rounded border px-2 py-1 text-xs"
               onclick={() => (viewRaw = !viewRaw)}
             >
-              {viewRaw ? 'Tree' : 'Raw'}
+              {viewRaw ? t('fhir.tree') : t('fhir.raw')}
             </button>
             {#if !viewRaw}
               <button
@@ -753,7 +767,7 @@
                 class="border-border-control text-fg-muted hover:text-fg rounded border px-2 py-1 text-xs"
                 onclick={() => (treeDepth = expandedAll ? 1 : Infinity)}
               >
-                {expandedAll ? 'Collapse all' : 'Expand all'}
+                {expandedAll ? t('fhir.collapse') : t('fhir.expand')}
               </button>
             {/if}
           {/if}
@@ -763,13 +777,13 @@
               class="bg-primary text-on-primary rounded border px-2 py-1 text-xs"
               onclick={() => void send(response?.nextPage ?? '', 'GET')}
             >
-              Next page
+              {t('fhir.nextPage')}
             </button>
           {/if}
           <ToggleSwitch
             value={responseFormat}
             options={FORMATS}
-            label="Response format"
+            label={t('fhir.responseFormat')}
             onchange={chooseResponseFormat}
           />
         </div>
@@ -803,9 +817,9 @@
                 <SearchInput
                   bind:value={responseQuery}
                   onkeydown={onResponseSearchKey}
-                  label="Search the response"
+                  label={t('fhir.search')}
                   describedby="response-search-status"
-                  placeholder="Search the response"
+                  placeholder={t('fhir.search')}
                 />
                 <p
                   id="response-search-status"
@@ -822,7 +836,7 @@
 
       {#if ownAccept}
         <p class="text-warning mb-2 text-xs">
-          Your own Accept header is sent, so the JSON / XML switch has no effect.
+          {t('fhir.ownAccept')}
         </p>
       {/if}
       {#if formatNote}
@@ -831,32 +845,31 @@
 
       {#if loading}
         <!-- The spinner beside the card's title is what says this is in progress. -->
-        <p class="text-fg-muted text-sm">Sending&hellip;</p>
+        <p class="text-fg-muted text-sm">{t('fhir.sending')}</p>
       {:else if error}
-        <Alert severity="error" title="The request could not be built">
+        <Alert severity="error" title={t('fhir.notBuilt')}>
           <p>{error}</p>
         </Alert>
       {:else if !response && cancelled}
         <p class="text-fg-muted text-sm">
-          Cancelled before a response arrived. The exchange log records it as cancelled.
+          {t('fhir.cancelled')}
         </p>
       {:else if !response}
         <p class="text-fg-muted text-sm">
-          No request sent yet. Type a query above, or use a quick query.
+          {t('fhir.nothingSent')}
         </p>
       {:else}
         <div class="space-y-3">
           {#if configChangedSinceResult}
             <Alert severity="info">
               <p>
-                The FHIR base URL changed after this result was fetched, so it came from
-                <code class="font-mono text-xs">{configAtResult}</code>.
+                <Message key="fhir.baseChanged" params={{ base: configAtResult ?? '' }} />
               </p>
             </Alert>
           {/if}
 
           {#if response.exchange.outcome === 'network-or-cors' || response.exchange.outcome === 'blocked-precondition'}
-            <Alert severity="error" title="The request did not complete">
+            <Alert severity="error" title={t('fhir.incomplete')}>
               {#if response.exchange.diagnosis}
                 <ul class="mt-1 list-inside list-disc space-y-0.5">
                   {#each response.exchange.diagnosis.evidence as e, i (i)}
@@ -864,9 +877,9 @@
                   {/each}
                 </ul>
               {/if}
-              <p class="mt-2">{CORS_HINT}</p>
+              <p class="mt-2">{t('fhir.corsHint')}</p>
               <p class="mt-2">
-                <a class="underline" href="/diagnostics">Run diagnostics</a> for a targeted check.
+                <Message key="fhir.runDiagnostics" links={{ diagnostics: '/diagnostics' }} />
               </p>
             </Alert>
           {/if}
@@ -883,9 +896,7 @@
                 {/each}
                 {#if session.isAuthenticated}
                   <p>
-                    <a class="underline" href="/">
-                      Compare what was requested with what was granted
-                    </a>.
+                    <Message key="fhir.compareScopes" links={{ session: '/' }} />
                   </p>
                 {/if}
               </div>
@@ -903,17 +914,18 @@
                     {/if}
                   </p>
                   {#if issue.expression?.length}
-                    <p class="mt-0.5 font-mono text-xs">at {issue.expression.join(', ')}</p>
+                    <p class="mt-0.5 font-mono text-xs">
+                      {t('fhir.at', { path: issue.expression.join(', ') })}
+                    </p>
                   {/if}
                 </Alert>
               {/each}
 
               <!-- The denial hint above says this, and more, for a 401 or 403. -->
               {#if isAuthorizationIssue(response.issues) && !denial}
-                <Alert severity="info" title="This may be your granted scopes, not a server fault">
+                <Alert severity="info" title={t('fhir.scopesTitle')}>
                   <p>
-                    A security or forbidden code usually means the token lacks the permission.
-                    <a class="underline" href="/">Check what you were granted</a>.
+                    <Message key="fhir.scopesNote" links={{ session: '/' }} />
                   </p>
                 </Alert>
               {/if}
@@ -970,7 +982,7 @@
             {:else if response.text}
               <div>
                 <p class="text-fg-muted mb-1 text-xs">
-                  The server did not return JSON. Showing the raw body.
+                  {t('fhir.notJson')}
                 </p>
                 <pre
                   class="bg-bg border-border max-h-64 overflow-auto rounded border p-2 font-mono text-[11px] whitespace-pre-wrap">{response.text.slice(

@@ -15,9 +15,13 @@
 -->
 
 <script lang="ts">
+  import Doc from '#lib/i18n/Doc.svelte';
+  import { d, docs, type DocsKey } from '#lib/i18n/docs.svelte.ts';
   import { onMount } from 'svelte';
   import { version } from '$app/env';
   import { ALL_CHECKS } from '#lib/diagnostics/checks/index.ts';
+  import { i18n, t } from '#lib/i18n/i18n.svelte.ts';
+  import TranslationProblems from '#lib/components/TranslationProblems.svelte';
   import { GROUP_LABELS } from '#lib/diagnostics/groups.ts';
   import { findText, paintHighlight, SEARCH_HIGHLIGHT } from '#lib/highlight.ts';
   import Figure from '#lib/components/how-it-works/Figure.svelte';
@@ -45,39 +49,42 @@
    * build, and the Diagnostics inventory from ALL_CHECKS. The diagrams and
    * prose describe the code by hand, so keep them in step with it. Keep it
    * server-agnostic: no product names, and no private test infrastructure.
+   *
+   * The text is in static/locales/en-docs.json, in page order; this file is
+   * only its structure. Commands, code and names stay here.
    */
-  const parts = [
+  const parts: { title: DocsKey; sections: { id: string; title: DocsKey }[] }[] = [
     {
-      title: 'How it works',
+      title: 'contents.howItWorks',
       sections: [
-        { id: 'shape', title: 'The Swiss layout' },
-        { id: 'imports', title: 'The component structure' },
-        { id: 'config', title: 'Configuration' },
-        { id: 'discovery', title: 'Discovery' },
-        { id: 'signin', title: 'Signing in' },
-        { id: 'transaction', title: 'A launch lifecycle' },
-        { id: 'session', title: 'After sign-in' },
-        { id: 'tabs', title: 'Several tabs at once' },
-        { id: 'backend', title: 'Backend services' },
-        { id: 'requests', title: 'Request logging' },
-        { id: 'request-tabs', title: 'Request tabs' },
-        { id: 'token', title: 'Where the token goes' },
-        { id: 'diagnostics', title: 'Diagnostics' },
-        { id: 'container', title: 'The container' }
+        { id: 'shape', title: 'contents.theSwissLayout' },
+        { id: 'imports', title: 'contents.theComponentStructure' },
+        { id: 'config', title: 'contents.configuration' },
+        { id: 'discovery', title: 'contents.discovery' },
+        { id: 'signin', title: 'contents.signingIn' },
+        { id: 'transaction', title: 'contents.aLaunchLifecycle' },
+        { id: 'session', title: 'contents.afterSignIn' },
+        { id: 'tabs', title: 'contents.severalTabsAtOnce' },
+        { id: 'backend', title: 'contents.backendServices' },
+        { id: 'requests', title: 'contents.requestLogging' },
+        { id: 'request-tabs', title: 'contents.requestTabs' },
+        { id: 'token', title: 'contents.whereTheTokenGoes' },
+        { id: 'diagnostics', title: 'contents.diagnostics' },
+        { id: 'container', title: 'contents.theContainer' }
       ]
     },
     {
-      title: 'Working on Swiss',
+      title: 'contents.workingOnSwiss',
       sections: [
-        { id: 'setup', title: 'Set up' },
-        { id: 'commands', title: 'Commands' },
-        { id: 'source', title: 'Reading the source' },
-        { id: 'conventions', title: 'Conventions' },
-        { id: 'testing', title: 'Testing' },
-        { id: 'changes', title: 'Making changes' },
-        { id: 'rules', title: 'Rules the code relies on' },
-        { id: 'contributing', title: 'Changelog and commits' },
-        { id: 'shipping', title: 'Releasing' }
+        { id: 'setup', title: 'contents.setUp' },
+        { id: 'commands', title: 'contents.commands' },
+        { id: 'source', title: 'contents.readingTheSource' },
+        { id: 'conventions', title: 'contents.conventions' },
+        { id: 'testing', title: 'contents.testing' },
+        { id: 'changes', title: 'contents.makingChanges' },
+        { id: 'rules', title: 'contents.rulesTheCodeReliesOn' },
+        { id: 'contributing', title: 'contents.changelogAndCommits' },
+        { id: 'shipping', title: 'contents.releasing' }
       ]
     }
   ];
@@ -107,7 +114,7 @@
   });
 
   /**
-   * Search. The page is hand-written markup, so the text searched is read
+   * Search. The page is structure and passages, so the text searched is read
    * from the rendered sections once they exist. A section matches when every
    * word typed appears in its title or its text; the contents keep only
    * matching sections, and the matches in the page are marked through the CSS
@@ -120,8 +127,8 @@
   const terms = $derived(query.trim().toLowerCase().split(/\s+/).filter(Boolean));
   const searching = $derived(terms.length > 0);
 
-  function matches(section: { id: string; title: string }): boolean {
-    const text = `${section.title} ${sectionText.get(section.id) ?? ''}`.toLowerCase();
+  function matches(section: { id: string; title: DocsKey }): boolean {
+    const text = `${d(section.title)} ${sectionText.get(section.id) ?? ''}`.toLowerCase();
     return terms.every((term) => text.includes(term));
   }
 
@@ -132,7 +139,9 @@
   );
   const firstResult = $derived(results[0]?.sections[0]);
 
-  onMount(() => {
+  // Read again after a language switch has changed what is on the page.
+  $effect(() => {
+    void i18n.locale;
     sectionText = new Map(
       sections.map((section) => [
         section.id,
@@ -172,128 +181,133 @@
   }));
   const manualCount = ALL_CHECKS.filter((check) => check.id.startsWith('manual.')).length;
 
-  const commands = [
-    { cmd: 'npm run dev', what: 'Dev server with hot reload on port 4200' },
+  const commands: { cmd: string; what: DocsKey }[] = [
+    { cmd: 'npm run dev', what: 'commands.devServerWithHotReload' },
     {
       cmd: 'npm run dashboard',
-      what: 'The dev server, opening Swiss in a browser tab once it is ready'
+      what: 'commands.theDevServerOpeningSwiss'
     },
-    { cmd: 'npm run check', what: 'Type-check with svelte-check' },
-    { cmd: 'npm run lint', what: 'ESLint and Prettier (npm run format fixes formatting)' },
-    { cmd: 'npm run test:unit', what: 'Vitest unit tests' },
-    { cmd: 'npx vitest run src/lib/oidc/id-token.test.ts', what: 'One unit test file' },
-    { cmd: 'npx vitest run -t "falls back"', what: 'Unit tests whose name matches' },
+    { cmd: 'npm run check', what: 'commands.typeCheckWithSvelteCheck' },
+    { cmd: 'npm run lint', what: 'commands.eSLintAndPrettierNpmRun' },
+    { cmd: 'npm run test:unit', what: 'commands.vitestUnitTests' },
+    { cmd: 'npx vitest run src/lib/oidc/id-token.test.ts', what: 'commands.oneUnitTestFile' },
+    { cmd: 'npx vitest run -t "falls back"', what: 'commands.unitTestsWhoseNameMatches' },
     {
       cmd: 'npm run test:e2e',
-      what: 'Playwright, Chromium and Firefox, against a production build previewed on port 4173'
+      what: 'commands.playwrightChromiumAndFirefoxAgainst'
     },
     {
       cmd: 'npx playwright test e2e/flow.spec.ts --project=chromium',
-      what: 'One spec in one browser'
+      what: 'commands.oneSpecInOneBrowser'
     },
-    { cmd: 'npm run build && npm run preview', what: 'Production build into build/, and serve it' },
+    { cmd: 'npm run build && npm run preview', what: 'commands.productionBuildIntoBuildAnd' },
     {
       cmd: 'docker compose up -d --build',
-      what: 'Swiss itself in nginx on port 4200, from your working tree'
+      what: 'commands.swissItselfInNginxOn'
     },
     {
       cmd: 'docker build -t swiss-on-fhir:ci . && sh docker/test-entrypoints.sh swiss-on-fhir:ci',
-      what: "Feed hostile .env values to the container's entrypoint scripts"
+      what: 'commands.feedHostileEnvValuesTo'
     },
     {
       cmd: 'npm run conformance:up -- openid',
-      what: 'Start a conformance suite in Docker (openid, inferno or all); conformance:down stops it'
+      what: 'commands.startAConformanceSuiteIn'
     },
     {
       cmd: 'npm run test:conformance',
-      what: 'Drive Swiss through the running suites and compare with conformance/expectations'
+      what: 'commands.driveSwissThroughTheRunning'
     },
     {
       cmd: 'npm run security:baseline',
-      what: 'Passive security scan of the container build; security:full adds the active scan'
+      what: 'commands.passiveSecurityScanOfThe'
     }
   ];
 
-  const sourceMap = [
+  const sourceMap: { dir: string; owns: DocsKey; start: string[] }[] = [
     {
       dir: 'routes/',
-      owns: 'One folder per page; little logic of their own. +layout.ts loads the runtime config first.',
+      owns: 'source.oneFolderPerPageLittle',
       start: ['launch/+page.svelte', '+page.svelte (Session)', 'fhir/+page.svelte']
     },
     {
       dir: 'lib/auth/',
-      owns: 'Sign-in flow, in-flight transaction, session and its storage.',
+      owns: 'source.signInFlowInFlight',
       start: ['flow.ts', 'transaction.ts', 'session.svelte.ts']
     },
     {
       dir: 'lib/oidc/',
-      owns: 'OAuth and OIDC functions: PKCE, authorize URL, token requests, JWTs, ID token checks, iss check, Backend Services keys, claims glossary.',
+      owns: 'source.oAuthAndOIDCFunctionsPKCE',
       start: ['token.ts', 'id-token.ts', 'claims.ts']
     },
     {
       dir: 'lib/smart/',
-      owns: 'Discovery, feature gates, launch context, scopes.',
+      owns: 'source.discoveryFeatureGatesLaunchContext',
       start: ['discovery.ts', 'scopes.ts', 'context.ts']
     },
     {
       dir: 'lib/config/',
-      owns: 'Settings: fields, parsing, validation, layers, saved overrides.',
+      owns: 'source.settingsFieldsParsingValidationLayers',
       start: ['fields.ts', 'config.svelte.ts', 'runtime.ts']
     },
     {
       dir: 'lib/diagnostics/',
-      owns: 'Checks (a file per group), the runner, and the store with discovery results.',
+      owns: 'source.checksAFilePerGroup',
       start: ['checks/discovery.ts', 'runner.ts', 'diagnostics.svelte.ts']
     },
     {
       dir: 'lib/http/',
-      owns: 'probe(), exchange records and redaction, the log and its filters.',
+      owns: 'source.probeExchangeRecordsAndRedaction',
       start: ['probe.ts', 'exchange.ts', 'log.svelte.ts']
     },
     {
       dir: 'lib/fhir/',
-      owns: 'The FHIR console: request tabs, URLs, paging, OperationOutcome, 401/403 hints, known headers, XML.',
+      owns: 'source.theFHIRConsoleRequestTabs',
       start: ['client.ts', 'url.ts', 'operation-outcome.ts']
     },
     {
+      dir: 'lib/i18n/',
+      owns: 'source.interfaceLanguageTheEnglishMessages',
+      start: ['messages/en.ts', 'catalog.ts', 'i18n.svelte.ts']
+    },
+    {
       dir: 'lib/components/',
-      owns: 'Shared UI and this page’s diagrams. ui/ holds the small primitives.',
+      owns: 'source.sharedUIAndThisPages',
       start: ['TokenPanel.svelte', 'ExchangeLogDrawer.svelte', 'how-it-works/']
     },
     {
       dir: 'e2e/',
-      owns: 'Playwright specs and their fixtures, run in Chromium and Firefox.',
+      owns: 'source.playwrightSpecsAndTheirFixtures',
       start: ['fixtures.ts', 'flow.spec.ts', 'diagnostics.spec.ts']
     }
   ];
 
-  const fixtures = [
+  const fixtures: { name: string; what: DocsKey }[] = [
     {
       name: 'test',
-      what: "Playwright's test, serving RUNTIME_CONFIG as /swiss-env.json on every page"
+      what: 'testing.playwrightsTestServingRUNTIMECONFIG'
     },
     {
       name: 'stubDiscovery(page)',
-      what: 'Stubs smart-configuration, openid-configuration, a JWKS, /metadata and a token endpoint, at https://fhir.test and https://idp.test'
+      what: 'testing.stubsSmartConfigurationOpenidConfiguration'
     },
     {
       name: 'seedSession(page, overrides)',
-      what: 'Writes a session into sessionStorage, so a spec starts signed in'
+      what: 'testing.writesASessionIntoSessionStorage'
     },
     {
       name: 'diagnosticsFinished(page)',
-      what: 'Waits for a Diagnostics run to end'
+      what: 'testing.waitsForADiagnosticsRun'
     }
   ];
 </script>
 
 <svelte:head>
-  <title>Swiss on FHIR Documentation · Swiss on FHIR</title>
+  <title>{d('page.title')} · Swiss on FHIR</title>
 </svelte:head>
 
 {#snippet files(list: string[])}
   <p class="text-fg-muted mt-4 mb-1.5 text-[11px] font-semibold tracking-wider uppercase">
-    Related files
+    {d('page.relatedFiles')}
   </p>
   <ul class="flex flex-wrap gap-1.5">
     {#each list as file (file)}
@@ -302,7 +316,7 @@
           href={sourceUrl(file)}
           target="_blank"
           rel="noopener noreferrer"
-          title="Open {repoPath(file)} on the main branch, in a new tab"
+          title={d('page.openFile', { path: repoPath(file) })}
           class="border-border-control bg-surface hover:border-primary hover:bg-surface-2 hover:text-primary inline-block rounded-full border px-2.5 py-0.5 font-mono text-xs motion-safe:transition-colors"
         >
           {file}
@@ -321,24 +335,26 @@
     would otherwise clip.
   -->
   <nav
-    aria-label="On this page"
+    aria-label={d('page.onThisPage')}
     class="mb-6 text-sm lg:sticky lg:top-[calc(var(--nav-height)+1.5rem)] lg:mb-0 lg:flex lg:max-h-[calc(100vh-var(--nav-height)-5.5rem)] lg:flex-col lg:self-start"
   >
     <div role="search" class="mb-4 lg:shrink-0">
       <SearchInput
         bind:value={query}
         onkeydown={onSearchKey}
-        label="Search the documentation"
+        label={d('page.search')}
         describedby="search-status"
-        placeholder="Search this page"
+        placeholder={d('page.searchPlaceholder')}
       />
       <p id="search-status" class="text-fg-muted mt-1.5 text-xs" aria-live="polite">
         {#if searching}
           {#if firstResult}
-            {results.reduce((n, part) => n + part.sections.length, 0)} of {sections.length} sections.
-            Enter jumps to the first.
+            {d('page.found', {
+              found: results.reduce((n, part) => n + part.sections.length, 0),
+              total: sections.length
+            })}
           {:else}
-            No section mentions “{query.trim()}”.
+            {d('page.notFound', { query: query.trim() })}
           {/if}
         {/if}
       </p>
@@ -348,7 +364,7 @@
         <p
           class="text-fg-muted mt-3 mb-2 text-[11px] font-semibold tracking-wider uppercase first:mt-0"
         >
-          {part.title}
+          {d(part.title)}
         </p>
         <ol class="flex flex-wrap gap-1.5 lg:flex-col lg:gap-0.5">
           {#each part.sections as section (section.id)}
@@ -361,7 +377,7 @@
                   ? 'border-primary text-primary'
                   : 'border-border text-fg-muted hover:text-fg'}"
               >
-                {section.title}
+                {d(section.title)}
               </a>
             </li>
           {/each}
@@ -370,95 +386,85 @@
     </div>
   </nav>
 
-  <article bind:this={article} class="hiw min-w-0">
+  <article bind:this={article} class="hiw min-w-0" lang={docs.language}>
+    <TranslationProblems problems={docs.problems} />
     <header>
-      <p class="text-primary font-mono text-xs">Swiss on FHIR {version}</p>
-      <h1 class="mt-1 text-2xl font-semibold">Swiss on FHIR Documentation</h1>
+      <p class="text-primary font-mono text-xs">{d('intro.swissOnFHIR', { version: version })}</p>
+      <h1 class="mt-1 text-2xl font-semibold">{d('page.title')}</h1>
       <p class="text-fg-muted mt-2">
-        Swiss is a browser app for testing FHIR servers and their SMART on FHIR authorization
-        servers. This page shows how its parts fit together and how to work on the code.
+        {d('intro.swissIsABrowserApp')}
       </p>
       <div class="mt-6 grid gap-3 sm:grid-cols-3" data-testid="principles">
         <div class="{card} p-4">
-          <h2 class="text-primary text-base font-semibold">Keeping the User informed</h2>
+          <h2 class="text-primary text-base font-semibold">{d('intro.keepingTheUserInformed')}</h2>
           <p class="text-fg-muted mt-1 text-sm">
-            A wrong nonce, an unverifiable ID token or a mismatched issuer becomes a finding next to
-            the token, never a blocked sign-in.
+            {d('intro.aWrongNonceAnUnverifiable')}
           </p>
         </div>
         <div class="{card} p-4">
-          <h2 class="text-primary text-base font-semibold">Understanding your server</h2>
+          <h2 class="text-primary text-base font-semibold">{d('intro.understandingYourServer')}</h2>
           <p class="text-fg-muted mt-1 text-sm">
-            A capability missing from discovery is a warning. Only an explicit contradiction
-            disables a control.
+            {d('intro.aCapabilityMissingFromDiscovery')}
           </p>
         </div>
         <div class="{card} p-4">
-          <h2 class="text-primary text-base font-semibold">Show every request</h2>
+          <h2 class="text-primary text-base font-semibold">{d('intro.showEveryRequest')}</h2>
           <p class="text-fg-muted mt-1 text-sm">
-            The authorization URL can be previewed, and every request is in the exchange log.
+            {d('intro.theAuthorizationURLCanBe')}
           </p>
         </div>
       </div>
       <p class="text-fg-muted mt-3 text-sm">
-        Exception: bad deployment input, such as a control character in the container's
-        <code>.env</code>, stops the container.
+        <Doc key="intro.exceptionBadDeploymentInputSuch" />
       </p>
       <p class="text-fg-muted mt-3 text-sm">
-        Related files link to their source on <code>main</code>. Paths under <code>routes/</code>
-        are in <code>src/</code>, other source is in <code>src/lib/</code>, and a path starting with
-        a top-level folder such as <code>docker/</code> is from the repository root.
+        <Doc key="intro.relatedFilesLinkToTheir" />
       </p>
 
       <div class="{card} mt-5 p-4" data-testid="legend">
-        <h2 id="legend" class="text-primary text-base font-semibold">Legend</h2>
+        <h2 id="legend" class="text-primary text-base font-semibold">{d('intro.legend')}</h2>
         <ul
           class="text-fg-muted mt-2 flex flex-wrap gap-x-5 gap-y-2 text-sm"
           aria-labelledby="legend"
         >
           <li class="flex items-center gap-2">
-            <span class="swatch border-primary"></span>Swiss's own code and requests
+            <span class="swatch border-primary"></span>{d('intro.swisssOwnCodeAndRequests')}
           </li>
           <li class="flex items-center gap-2">
-            <span class="swatch border-json-key"></span>Data kept in the browser
+            <span class="swatch border-json-key"></span>{d('intro.dataKeptInTheBrowser')}
           </li>
           <li class="flex items-center gap-2">
-            <span class="swatch border-info"></span>Your servers
+            <span class="swatch border-info"></span>{d('intro.yourServers')}
           </li>
           <li class="flex items-center gap-2">
-            <span class="dashed"></span>A browser/ user navigation
+            <span class="dashed"></span>{d('intro.aBrowserUserNavigation')}
           </li>
         </ul>
       </div>
     </header>
 
-    <p class="part">How it works</p>
+    <p class="part">{d('intro.howItWorks')}</p>
 
     <section id="shape">
-      <h2>The Swiss layout</h2>
+      <h2>{d('shape.theSwissLayout')}</h2>
       <ul class="points">
-        <li>Client-side SPA, served by nginx</li>
-        <li>Logs stay in the browser; nothing goes back to a server</li>
+        <li>{d('shape.clientSideSPAServedBy')}</li>
+        <li>{d('shape.logsStayInTheBrowser')}</li>
       </ul>
       <Figure>
         <AppShape />
         {#snippet caption()}
-          <strong>Swiss ships solely as an SPA.</strong> The container only hands your browser the
-          app and <code>/swiss-env.json</code>, written from <code>.env</code> at startup. In the
-          tab, pages read four stores, stores call library functions, and every request goes
-          straight to your servers through <code>probe()</code>, which logs it. The dashed line is
-          the sign-in redirect, which Swiss can preview but not read.
+          <Doc key="shape.swissShipsSolelyAsAn" />
         {/snippet}
       </Figure>
       <ul class="points">
-        <li>Built by SvelteKit with <code>adapter-static</code></li>
+        <li><Doc key="shape.builtBySvelteKitWithAdapter" /></li>
         <li>
-          <code>routes/+layout.ts</code> sets <code>ssr = false</code> and
-          <code>prerender = false</code>: nothing renders at build time
+          <Doc key="shape.routesLayoutTsSetsSsr" />
         </li>
-        <li>Every route falls back to <code>index.html</code> (nginx <code>try_files</code>)</li>
+        <li><Doc key="shape.everyRouteFallsBackTo" /></li>
         <li>
-          Only runtime dependency: <code>jose</code> (ID token verification, client assertion signing)
+          <Doc key="shape.onlyRuntimeDependencyJoseID" />
         </li>
       </ul>
       {@render files([
@@ -471,122 +477,109 @@
     </section>
 
     <section id="imports">
-      <h2>The component structure</h2>
+      <h2>{d('imports.theComponentStructure')}</h2>
       <ul class="points">
-        <li>Shared state lives in four stores</li>
+        <li>{d('imports.sharedStateLivesInFour')}</li>
         <li>
-          Svelte 5 rune classes (<code>$state</code>, <code>$derived</code>), one instance each; no
-          <code>svelte/store</code>
+          <Doc key="imports.svelte5RuneClassesState" />
         </li>
-        <li>Everything else is a plain module</li>
+        <li>{d('imports.everythingElseIsAPlain')}</li>
       </ul>
       <Figure>
         <StoreImports />
         {#snippet caption()}
-          <strong>The stores form a chain, and the libraries stand apart.</strong> A store imports
-          only those to its right, so <code>config</code> can be read anywhere without a cycle.
-          Libraries take their inputs, including an optional <code>fetchImpl</code>, as arguments;
-          <code>fhir/client.ts</code> is the one module that imports a store, to log its requests.
+          <Doc key="imports.theStoresFormAChain" />
         {/snippet}
       </Figure>
     </section>
 
     <section id="config">
-      <h2>Configuration: Managing multiple sources</h2>
+      <h2>{d('config.configurationManagingMultipleSources')}</h2>
       <p>
-        Every page reads <code>config.current</code>, the tab's environment, built per field from
-        four layers; the higher layer wins.
+        <Doc key="config.everyPageReadsConfigCurrent" />
       </p>
       <Figure>
         <ConfigLayers />
         {#snippet caption()}
-          <strong>Layers stack per field.</strong> The Config screen labels each value with its
-          layer; Default's own values are <code>.env</code>, and the launch layer is memory only.
-          The client secret is kept apart: <code>sessionStorage</code> unless "remember" is chosen, and
-          never in a launch's snapshot.
+          <Doc key="config.layersStackPerFieldThe" />
         {/snippet}
       </Figure>
       <ul class="points">
         <li>
-          <strong>Fields:</strong> <code>FIELDS</code> in <code>config/fields.ts</code>, one row per
-          setting
+          <Doc key="config.fieldsFIELDSInConfigFields" />
           <ul>
-            <li>Label, help text, input kind, parser</li>
-            <li>Whether it comes from <code>.env</code></li>
-            <li>Whether changing it marks a session stale</li>
+            <li>{d('config.labelHelpTextInputKind')}</li>
+            <li><Doc key="config.whetherItComesFromEnv" /></li>
+            <li>{d('config.whetherChangingItMarksA')}</li>
             <li>
-              Read by the Config form and the runtime parser; the README table is synced by hand
+              {d('config.readByTheConfigForm')}
             </li>
           </ul>
         </li>
         <li>
-          <strong>Coercion:</strong> everything in <code>/swiss-env.json</code> is a string
+          <Doc key="config.coercionEverythingInSwissEnv" />
           <ul>
             <li>
-              Rendered by <code>40-swiss-config.sh</code> (container) or
-              <code>scripts/render-config.mjs</code> (development)
+              <Doc key="config.renderedBy40SwissConfig" />
             </li>
             <li>
-              <code>config/coerce.ts</code> parses URLs, booleans, scopes and enums
+              <Doc key="config.configCoerceTsParsesURLs" />
             </li>
-            <li>Detects unfilled placeholders</li>
-            <li>Caps every value at <code>MAX_VALUE_LENGTH</code></li>
+            <li>{d('config.detectsUnfilledPlaceholders')}</li>
+            <li><Doc key="config.capsEveryValueAtMAX" /></li>
           </ul>
         </li>
         <li>
-          <strong>Validation:</strong> <code>config/validate.ts</code>
+          <Doc key="config.validationConfigValidateTs" />
           <ul>
-            <li>Suspicious values are warnings, not errors</li>
-            <li>Errors only for unusable states (e.g. no client ID)</li>
+            <li>{d('config.suspiciousValuesAreWarningsNot')}</li>
+            <li>{d('config.errorsOnlyForUnusableStates')}</li>
           </ul>
         </li>
         <li>
-          <strong>Environments:</strong>
+          <Doc key="config.environments" />
           <ul>
             <li>
-              Each holds a FHIR server, an authorization server, a sign-in client (secret, scopes),
-              a Backend Services client (scopes) and testing options
+              {d('config.eachHoldsAFHIRServer')}
             </li>
             <li>
-              All three launch types work in each; the default launch type picks the Launch page
-              mode and which client the Config screen shows
+              {d('config.allThreeLaunchTypesWork')}
             </li>
-            <li>Default comes from <code>.env</code></li>
-            <li>Create, copy, rename and delete on the Config screen; edits stored under the id</li>
-            <li>The nav picker switches this tab's environment</li>
+            <li><Doc key="config.defaultComesFromEnv" /></li>
+            <li>{d('config.createCopyRenameAndDelete')}</li>
+            <li>{d('config.theNavPickerSwitchesThis')}</li>
           </ul>
         </li>
         <li>
-          <strong>Export and import:</strong> <code>environments/format.ts</code>
+          <Doc key="config.exportAndImportEnvironmentsFormat" />
           <ul>
-            <li>Export: every environment as a list, with public JWKS, never a private key</li>
-            <li>Import: previewed, all-or-nothing per environment</li>
-            <li>Settings go through the <code>/swiss-env.json</code> parser</li>
-            <li>A name in use becomes a copy, or replaces that environment if asked</li>
-            <li>A single 3.1-style configuration applies to the active environment</li>
+            <li>{d('config.exportEveryEnvironmentAsA')}</li>
+            <li>{d('config.importPreviewedAllOrNothing')}</li>
+            <li><Doc key="config.settingsGoThroughTheSwiss" /></li>
+            <li>{d('config.aNameInUseBecomes')}</li>
+            <li>{d('config.aSingle31Style')}</li>
           </ul>
         </li>
         <li>
-          <strong>Switching:</strong> <code>environments/switch.ts</code>, in order
+          <Doc key="config.switchingEnvironmentsSwitchTsIn" />
           <ul>
-            <li>Stops a Diagnostics run and keeps its results for the old environment</li>
-            <li>Forgets discovered endpoints</li>
-            <li>Changes the configuration and loads the new environment's sessions and results</li>
-            <li>Separate module because the config store cannot import the others</li>
+            <li>{d('config.stopsADiagnosticsRunAnd')}</li>
+            <li>{d('config.forgetsDiscoveredEndpoints')}</li>
+            <li>{d('config.changesTheConfigurationAndLoads')}</li>
+            <li>{d('config.separateModuleBecauseTheConfig')}</li>
           </ul>
         </li>
         <li>
-          <strong>Launch layer:</strong> owned by the launch page
+          <Doc key="config.launchLayerOwnedByThe" />
           <ul>
-            <li>Applies an EHR launch's <code>iss</code> while the URL carries it</li>
-            <li>Re-applies it over a newly chosen environment</li>
-            <li>Clears it when the URL loses it or the page is left</li>
-            <li>Offers to switch when <code>iss</code> is another environment's FHIR base</li>
+            <li><Doc key="config.appliesAnEHRLaunchsIss" /></li>
+            <li>{d('config.reAppliesItOverA')}</li>
+            <li>{d('config.clearsItWhenTheURL')}</li>
+            <li><Doc key="config.offersToSwitchWhenIss" /></li>
           </ul>
         </li>
         <li>
-          <strong>Client secret:</strong> own slot in <code>config/persist.ts</code>, not in
-          <code>ConfigSnapshot</code>, read live only when a request needs it
+          <Doc key="config.clientSecretOwnSlotIn" />
         </li>
       </ul>
       {@render files([
@@ -602,46 +595,40 @@
     </section>
 
     <section id="discovery">
-      <h2>Discovery: Reconciling multiple sources</h2>
+      <h2>{d('discovery.discoveryReconcilingMultipleSources')}</h2>
       <p>
-        Swiss reads up to three documents for the server's endpoints and decides per endpoint, in a
-        fixed order of trust.
+        {d('discovery.swissReadsUpToThree')}
       </p>
       <Figure>
         <DiscoveryOrder />
         {#snippet caption()}
-          <strong>The FHIR server outranks the identity provider.</strong> So
-          <code>smart-configuration</code> beats <code>openid-configuration</code>. An EHR launch's
-          <code>iss</code> is not a source: it changes the FHIR base through the launch layer.
+          <Doc key="discovery.theFHIRServerOutranksThe" />
         {/snippet}
       </Figure>
       <ul class="points">
         <li>
-          <strong>When it runs:</strong>
+          <Doc key="discovery.whenItRuns" />
           <ul>
-            <li>On opening the Launch page and on a Diagnostics run, otherwise only on request</li>
-            <li>Never on a settings edit (it would refetch on every keystroke)</li>
+            <li>{d('discovery.onOpeningTheLaunchPage')}</li>
+            <li>{d('discovery.neverOnASettingsEdit')}</li>
             <li>
-              Skipped while <code>diagnostics.discovered</code> matches the configured FHIR base and issuer
+              <Doc key="discovery.skippedWhileDiagnosticsDiscoveredMatches" />
             </li>
-            <li>Concurrent callers share one run</li>
+            <li>{d('discovery.concurrentCallersShareOneRun')}</li>
           </ul>
         </li>
         <li>
-          <code>smart-configuration</code> is tried under the FHIR base, then at the host root
+          <Doc key="discovery.smartConfigurationIsTriedUnder" />
         </li>
-        <li>Order of trust: <code>PRECEDENCE</code> in <code>smart/discovery.ts</code></li>
+        <li><Doc key="discovery.orderOfTrustPRECEDENCEIn" /></li>
         <li>
-          <code>advertisedValues()</code> returns every candidate for a key; the ID token check uses
-          it to try the next <code>jwks_uri</code>, and says which one it verified against
-        </li>
-        <li>
-          <strong>EHR launch:</strong> when <code>iss</code> names another server, Swiss uses the
-          issuer that server's <code>smart-configuration</code> declares, never the configured one
+          <Doc key="discovery.advertisedValuesReturnsEveryCandidateFor" />
         </li>
         <li>
-          <code>diagnostics.discoveryStale</code> flags endpoints from another base or issuer; callers
-          re-discover before using them
+          <Doc key="discovery.ehrLaunchWhenIssNames" />
+        </li>
+        <li>
+          <Doc key="discovery.diagnosticsDiscoveryStaleFlagsEndpointsFrom" />
         </li>
       </ul>
       {@render files([
@@ -652,49 +639,41 @@
     </section>
 
     <section id="signin">
-      <h2>Signing in: The authentication life cycle</h2>
+      <h2>{d('signin.signingInTheAuthenticationLife')}</h2>
       <ul class="points">
-        <li>Authorization code flow with PKCE, built and checked by Swiss</li>
+        <li>{d('signin.authorizationCodeFlowWithPKCE')}</li>
         <li>
-          <code>auth/flow.ts</code>: <code>beginAuthorization</code> before the redirect,
-          <code>completeCallback</code> after
+          <Doc key="signin.authFlowTsBeginAuthorizationBefore" />
         </li>
       </ul>
       <Figure>
         <SignInSequence />
         {#snippet caption()}
-          <strong>Everything the callback needs is saved before the redirect.</strong> The step 2 transaction
-          holds the PKCE verifier, redirect URI, endpoints and settings, so a mid-flow edit cannot break
-          the exchange. A failed check in step 7 is a warning, never a blocked session, and the callback
-          strips the code from the URL first so a reload cannot re-send it.
+          <Doc key="signin.everythingTheCallbackNeedsIs" />
         {/snippet}
       </Figure>
       <ul class="points">
         <li>
-          <strong>ID token:</strong> <code>oidc/id-token.ts</code>; failures are reported, not fatal
+          <Doc key="signin.idTokenOidcIdToken" />
           <ul>
-            <li>Asymmetric algorithms only</li>
-            <li>Requires <code>sub</code>, <code>exp</code>, <code>iat</code></li>
-            <li>Checks <code>iss</code>, <code>aud</code>, nonce</li>
+            <li>{d('signin.asymmetricAlgorithmsOnly')}</li>
+            <li><Doc key="signin.requiresSubExpIat" /></li>
+            <li><Doc key="signin.checksIssAudNonce" /></li>
           </ul>
         </li>
         <li>
-          <strong>RFC 9207:</strong> <code>oidc/iss-parameter.ts</code> compares the redirect's
-          <code>iss</code> with the discovered issuer and flags a server that advertises support but omits
-          it
+          <Doc key="signin.rfc9207OidcIssParameter" />
         </li>
         <li>
-          <strong>Authorize URL:</strong> built by hand in <code>oidc/authorize.ts</code>
+          <Doc key="signin.authorizeURLBuiltByHand" />
           <ul>
-            <li>Previewed exactly on the Launch page</li>
-            <li>Never carries the client secret</li>
-            <li>The form of <code>aud</code> is a setting</li>
+            <li>{d('signin.previewedExactlyOnTheLaunch')}</li>
+            <li>{d('signin.neverCarriesTheClientSecret')}</li>
+            <li><Doc key="signin.theFormOfAudIs" /></li>
           </ul>
         </li>
         <li>
-          <strong>Scopes:</strong> <code>adjustScopesForFlavor</code> sends <code>launch</code> on
-          an EHR launch, <code>launch/patient</code> on a standalone one, never both, and reports the
-          change
+          <Doc key="signin.scopesAdjustScopesForFlavorSendsLaunchOn" />
         </li>
       </ul>
       {@render files([
@@ -711,91 +690,81 @@
     </section>
 
     <section id="transaction">
-      <h2>A launch lifecycle</h2>
+      <h2>{d('transaction.aLaunchLifecycle')}</h2>
       <ul class="points">
         <li>
-          Stored in <code>sessionStorage</code> under <code>swiss.tx.v1.&lt;state&gt;</code>, with
-          an index of recent states
+          <Doc key="transaction.storedInSessionStorageUnderSwiss" />
         </li>
         <li>
-          Four states; they stop a single-use code being sent twice (a confusing
-          <code>invalid_grant</code>)
+          <Doc key="transaction.fourStatesTheyStopA" />
         </li>
       </ul>
       <Figure>
         <LaunchStates />
         {#snippet caption()}
-          <strong>A state that matches nothing is not trusted.</strong> An <code>?error=</code> with
-          an unknown <code>state</code> is shown as not from your launch, and nothing touches your session.
-          Old transactions are pruned on load.
+          <Doc key="transaction.aStateThatMatchesNothing" />
         {/snippet}
       </Figure>
       <ul class="points">
-        <li>Older than 10 minutes: warned about, but the exchange is still attempted</li>
+        <li>{d('transaction.olderThan10MinutesWarned')}</li>
         <li>
-          Read-back transactions pass <code>isAuthTransaction</code>, sessions
-          <code>isPersistedSession</code>, before use
+          <Doc key="transaction.readBackTransactionsPassIsAuthTransaction" />
         </li>
       </ul>
       {@render files(['auth/transaction.ts', 'routes/callback/+page.svelte'])}
     </section>
 
     <section id="session">
-      <h2>After sign-in: the session</h2>
+      <h2>{d('session.afterSignInTheSession')}</h2>
       <ul class="points">
         <li>
-          <strong>Slots:</strong> <code>auth/session.svelte.ts</code>, one per environment and
-          launch type, under <code>swiss.session.v1.&lt;environment&gt;.&lt;launch type&gt;</code>
+          <Doc key="session.slotsAuthSessionSvelteTs" />
           <ul>
-            <li>A Backend Services token sits beside a standalone one</li>
-            <li>The Session page switches between them</li>
+            <li>{d('session.aBackendServicesTokenSits')}</li>
+            <li>{d('session.theSessionPageSwitchesBetween')}</li>
           </ul>
         </li>
         <li>
-          <strong>Storage:</strong> a setting
+          <Doc key="session.storageASetting" />
           <ul>
-            <li><code>sessionStorage</code> (default), <code>localStorage</code> or memory only</li>
-            <li>Changing it moves stored sessions</li>
-            <li>Sessions load after the configuration, since the setting decides where to look</li>
+            <li><Doc key="session.sessionStorageDefaultLocalStorageOrMemory" /></li>
+            <li>{d('session.changingItMovesStoredSessions')}</li>
+            <li>{d('session.sessionsLoadAfterTheConfiguration')}</li>
           </ul>
         </li>
         <li>
-          <strong>In-flight requests</strong> (refresh, Backend Services token) capture their environment
-          and slot before starting and write back there, never into whatever the tab shows by then
+          <Doc key="session.inFlightRequestsRefreshBackend" />
         </li>
         <li>
-          <strong>Launch context:</strong> <code>smart/context.ts</code>
+          <Doc key="session.launchContextSmartContextTs" />
           <ul>
             <li>
-              <code>patient</code>, <code>encounter</code>: token response, then ID token, then
-              access token JWT
+              <Doc key="session.patientEncounterTokenResponseThen" />
             </li>
-            <li><code>fhirUser</code>: ID token first</li>
-            <li>Records each value's source and notes disagreements</li>
+            <li><Doc key="session.fhirUserIDTokenFirst" /></li>
+            <li>{d('session.recordsEachValuesSourceAnd')}</li>
           </ul>
         </li>
         <li>
-          <strong>Scopes:</strong> <code>smart/scopes.ts</code> diffs requested against granted
+          <Doc key="session.scopesSmartScopesTsDiffs" />
           <ul>
             <li>
-              SMART 1.0 (<code>.read</code>, <code>.write</code>) and 2.0 (<code>.cruds</code>)
-              syntax
+              <Doc key="session.smart10ReadWrite" />
             </li>
-            <li>A syntax change alone is not a reduction</li>
+            <li>{d('session.aSyntaxChangeAloneIs')}</li>
           </ul>
         </li>
         <li>
-          <strong>Refresh:</strong> manual only, so a failure is visible
+          <Doc key="session.refreshManualOnlySoA" />
           <ul>
-            <li>A refreshed ID token is re-checked, including an unchanged subject</li>
+            <li>{d('session.aRefreshedIDTokenIs')}</li>
           </ul>
         </li>
         <li>
-          <strong>Revoke:</strong> calls the revocation endpoint, refresh token first
+          <Doc key="session.revokeCallsTheRevocationEndpoint" />
         </li>
         <li>
-          <strong>Log out:</strong> links to <code>end_session_endpoint</code> when advertised; otherwise
-          Swiss discards its own tokens and says so
+          <Doc key="session.logOutLinksToEnd" />
         </li>
       </ul>
       {@render files([
@@ -811,68 +780,61 @@
     </section>
 
     <section id="tabs">
-      <h2>Several tabs at once</h2>
+      <h2>{d('tabs.severalTabsAtOnce')}</h2>
       <Figure>
         <TabScope />
         {#snippet caption()}
-          <strong>A tab's own work stays in the tab.</strong> Each tab can use its own environment
-          and session slot. Shared settings sync through the <code>storage</code> event, and refreshes
-          take turns.
+          <Doc key="tabs.aTabsOwnWorkStays" />
         {/snippet}
       </Figure>
       <p>
-        These are browser tabs; the FHIR console's tabs are under
-        <a href="#request-tabs">Request tabs</a>.
+        <Doc key="tabs.theseAreBrowserTabsThe" links={{ requesttabs: '#request-tabs' }} />
       </p>
       <ul class="points">
         <li>
-          <strong>Tab id:</strong> <code>tabs.svelte.ts</code>
+          <Doc key="tabs.tabIdTabsSvelteTs" />
           <ul>
-            <li>Survives a reload; used by the exchange log and refresh locks</li>
+            <li>{d('tabs.survivesAReloadUsedBy')}</li>
             <li>
-              A duplicated tab whose id is live elsewhere takes a new one; the original keeps its
-              log
+              {d('tabs.aDuplicatedTabWhoseId')}
             </li>
           </ul>
         </li>
-        <li>Tabs talk over a <code>BroadcastChannel</code> (works over plain http)</li>
+        <li><Doc key="tabs.tabsTalkOverABroadcastChannel" /></li>
         <li>
-          <strong>Per tab:</strong> environment, session slot, launches in flight, Diagnostics
-          results, EHR launch layer
+          <Doc key="tabs.perTabEnvironmentSessionSlot" />
           <ul>
-            <li>Tabs share a session only when session storage is set to local storage</li>
+            <li>{d('tabs.tabsShareASessionOnly')}</li>
           </ul>
         </li>
         <li>
-          <strong>Refresh token, one tab at a time:</strong>
+          <Doc key="tabs.refreshTokenOneTabAt" />
           <ul>
-            <li>Refresh and revoke take a Web Lock named after the token's fingerprint</li>
+            <li>{d('tabs.refreshAndRevokeTakeA')}</li>
             <li>
-              Then re-read stored tokens and use another tab's result rather than resend a rotated
-              token (many servers revoke the whole family on reuse)
+              {d('tabs.thenReReadStoredTokens')}
             </li>
             <li>
-              The rotating tab also holds a <code>swiss.rt-spent.&lt;fingerprint&gt;</code> lock, since
-              a storage write can arrive after the refresh lock
+              <Doc key="tabs.theRotatingTabAlsoHolds" />
             </li>
-            <li>Web Locks need a secure context: over plain http only the re-read runs</li>
+            <li>{d('tabs.webLocksNeedASecure')}</li>
           </ul>
         </li>
         <li>
-          <strong>Rotated copies:</strong>
+          <Doc key="tabs.rotatedCopies" />
           <ul>
             <li>
-              After a rotation the tab broadcasts the old token's fingerprint, never the token
+              {d('tabs.afterARotationTheTab')}
             </li>
-            <li>A tab holding a copy marks it spent</li>
-            <li>Can be sent anyway, to test reuse detection</li>
+            <li>{d('tabs.aTabHoldingACopy')}</li>
+            <li>{d('tabs.canBeSentAnywayTo')}</li>
           </ul>
         </li>
         <li>
-          <strong>Settings sync</strong> through the <code>storage</code> event
+          <Doc key="tabs.settingsSyncThroughTheStorage" />
           <ul>
-            <li>A launch in flight keeps its snapshot</li>
-            <li>The callback adds a finding if the client secret changed meanwhile</li>
+            <li>{d('tabs.aLaunchInFlightKeeps')}</li>
+            <li>{d('tabs.theCallbackAddsAFinding')}</li>
           </ul>
         </li>
       </ul>
@@ -880,45 +842,39 @@
     </section>
 
     <section id="backend">
-      <h2>Backend services</h2>
+      <h2>{d('backend.backendServices')}</h2>
       <p>
-        The Launch page's third mode: the <code>client_credentials</code> grant with a signed JWT instead
-        of a user.
+        <Doc key="backend.theLaunchPagesThirdMode" />
       </p>
       <ul class="points">
         <li>
-          <strong>Keys:</strong> <code>oidc/keys.ts</code>
+          <Doc key="backend.keysOidcKeysTs" />
           <ul>
-            <li>Generates a non-extractable RS384 or ES384 key pair with Web Crypto</li>
-            <li>Stored in IndexedDB (<code>swiss-keys</code>), one key per environment</li>
-            <li>Exports the public JWKS for registering with the server</li>
+            <li>{d('backend.generatesANonExtractableRS384')}</li>
+            <li><Doc key="backend.storedInIndexedDBSwissKeys" /></li>
+            <li>{d('backend.exportsThePublicJWKSFor')}</li>
           </ul>
         </li>
         <li>
-          <strong>Token:</strong> <code>oidc/assertion.ts</code> signs the assertion with
-          <code>jose</code> and requests the token; the result goes to the environment's Backend Services
-          slot
+          <Doc key="backend.tokenOidcAssertionTsSigns" />
         </li>
         <li>
-          <strong>Import:</strong> <code>oidc/key-import.ts</code>, pasted or from an environments
-          file
+          <Doc key="backend.importOidcKeyImportTs" />
           <ul>
-            <li>Private JWK or PKCS#8 PEM</li>
-            <li>RSA 2048 bits or more, or EC P-384</li>
-            <li>Stored non-extractable, like a generated key</li>
-            <li>A PEM is read once as extractable to find its public half; that copy is dropped</li>
-            <li>Anything else is refused with what to do about it</li>
+            <li>{d('backend.privateJWKOrPKCS8')}</li>
+            <li>{d('backend.rsa2048BitsOrMore')}</li>
+            <li>{d('backend.storedNonExtractableLikeA')}</li>
+            <li>{d('backend.aPEMIsReadOnce')}</li>
+            <li>{d('backend.anythingElseIsRefusedWith')}</li>
           </ul>
         </li>
         <li>
-          <strong><code>private_key_jwt</code> sign-ins:</strong> the same key serves standalone and
-          EHR launches
+          <Doc key="backend.privateKeyJwtSignIns" />
           <ul>
             <li>
-              <code>withClientAssertion</code> signs a fresh assertion per code exchange, refresh and
-              revocation, aimed at that endpoint
+              <Doc key="backend.withClientAssertionSignsAFreshAssertion" />
             </li>
-            <li>An assertion's <code>jti</code> must not repeat</li>
+            <li><Doc key="backend.anAssertionsJtiMustNot" /></li>
           </ul>
         </li>
       </ul>
@@ -931,48 +887,43 @@
     </section>
 
     <section id="requests">
-      <h2>Request logging</h2>
+      <h2>{d('requests.requestLogging')}</h2>
       <ul class="points">
         <li>
-          Discovery, token requests, Diagnostics probes and the FHIR console all go through
-          <code>probe()</code>
+          <Doc key="requests.discoveryTokenRequestsDiagnosticsProbes" />
         </li>
-        <li><code>probe()</code> records the exchange and classifies the outcome</li>
-        <li>The caller adds the record to the exchange log at the bottom of every page</li>
+        <li><Doc key="requests.probeRecordsTheExchangeAnd" /></li>
+        <li>{d('requests.theCallerAddsTheRecord')}</li>
       </ul>
       <Figure>
         <RequestLog />
         {#snippet caption()}
-          <strong>Only the redacted form ever reaches disk.</strong> The IndexedDB copy, which survives
-          the redirect and reloads, masks secrets and tokens whatever the redaction setting. A failed
-          request carries a diagnosis: likely cause, confidence and evidence.
+          <Doc key="requests.onlyTheRedactedFormEver" />
         {/snippet}
       </Figure>
       <ul class="points">
         <li>
-          <strong>Timeouts:</strong> every request has one
+          <Doc key="requests.timeoutsEveryRequestHasOne" />
           <ul>
-            <li>A caller's stop signal is combined with it, never substituted</li>
-            <li>A stopped request is <code>aborted</code>: no diagnosis, no follow-up request</li>
+            <li>{d('requests.aCallersStopSignalIs')}</li>
+            <li><Doc key="requests.aStoppedRequestIsAborted" /></li>
           </ul>
         </li>
         <li>
-          <strong>Filters</strong> (search, status chips) narrow the view; a download contains every entry
-          in view
+          <Doc key="requests.filtersSearchStatusChipsNarrow" />
         </li>
         <li>
-          <strong>Storage:</strong> one IndexedDB record per exchange, stamped with its tab and
-          environment
+          <Doc key="requests.storageOneIndexedDBRecordPer" />
           <ul>
-            <li>A tab rewrites only its own records</li>
-            <li>Max 200 per tab, 1000 in all; oldest go first</li>
+            <li>{d('requests.aTabRewritesOnlyIts')}</li>
+            <li>{d('requests.max200PerTab1000')}</li>
           </ul>
         </li>
         <li>
-          <strong>Drawer:</strong>
+          <Doc key="requests.drawer" />
           <ul>
-            <li>Shows this tab's entries for the current environment, or another, or all</li>
-            <li>An entry is unredacted only when its own environment has redaction off</li>
+            <li>{d('requests.showsThisTabsEntriesFor')}</li>
+            <li>{d('requests.anEntryIsUnredactedOnly')}</li>
           </ul>
         </li>
       </ul>
@@ -987,61 +938,59 @@
     </section>
 
     <section id="request-tabs">
-      <h2>Request tabs</h2>
-      <p>The FHIR console keeps several requests open, each in a tab on one environment.</p>
+      <h2>{d('requestTabs.requestTabs')}</h2>
+      <p>{d('requestTabs.theFHIRConsoleKeepsSeveral')}</p>
       <ul class="points">
         <li>
-          <strong>The selected tab is always on Swiss's current environment:</strong>
+          <Doc key="requestTabs.theSelectedTabIsAlways" />
           <ul>
             <li>
-              Choosing a tab switches Swiss to its environment (same switch as the nav picker)
+              {d('requestTabs.choosingATabSwitchesSwiss')}
             </li>
             <li>
-              Switching from the picker brings up a tab on that environment
+              {d('requestTabs.switchingFromThePickerBrings')}
               <ul>
-                <li>None? An untouched tab moves to it</li>
-                <li>A tab with a request in it stays, and a new tab opens beside it</li>
+                <li>{d('requestTabs.noneAnUntouchedTabMoves')}</li>
+                <li>{d('requestTabs.aTabWithARequest')}</li>
               </ul>
             </li>
           </ul>
         </li>
         <li>
-          <strong>Each tab owns:</strong> method, query, body, formats and the last response
+          <Doc key="requestTabs.eachTabOwnsMethodQuery" />
           <ul>
             <li>
-              A request in flight finishes into the tab that sent it, with the token and headers it
-              was sent with
+              {d('requestTabs.aRequestInFlightFinishes')}
             </li>
           </ul>
         </li>
         <li>
-          <strong>Headers belong to the environment:</strong> tabs on one environment share them, so a
-          key for one server is never sent from another's tab
+          <Doc key="requestTabs.headersBelongToTheEnvironment" />
         </li>
         <li>
-          <strong>Persistence:</strong>
+          <Doc key="requestTabs.persistence" />
           <ul>
-            <li>Requests survive a reload (session storage); responses do not</li>
-            <li>The last set is also kept in local storage and seeds a new browser tab</li>
+            <li>{d('requestTabs.requestsSurviveAReloadSession')}</li>
+            <li>{d('requestTabs.theLastSetIsAlso')}</li>
             <li>
-              An unknown method, a malformed environment id or an over-long query drops the entry
+              {d('requestTabs.anUnknownMethodAMalformed')}
             </li>
-            <li>Writes and cross-origin token sending are re-enabled after a reload</li>
+            <li>{d('requestTabs.writesAndCrossOriginToken')}</li>
           </ul>
         </li>
         <li>
-          <strong>Keyboard navigation:</strong>
+          <Doc key="requestTabs.keyboardNavigation" />
           <ul>
-            <li>Arrow keys, Home &amp; End - move focus between tabs</li>
-            <li>Enter &amp; Space - select tab (switching stops the old environment's requests)</li>
-            <li>Shift + arrow key - move tab</li>
+            <li>{d('requestTabs.arrowKeysHomeEndMove')}</li>
+            <li>{d('requestTabs.enterSpaceSelectTabSwitching')}</li>
+            <li>{d('requestTabs.shiftArrowKeyMoveTab')}</li>
           </ul>
         </li>
-        <li>Drag a tab to reorder it; the order is kept</li>
-        <li>Rename a tab by double-clicking or pressing F2 (max 64 characters)</li>
-        <li>Close a tab with Delete or a middle click</li>
-        <li>Max 20 tabs; closing the last leaves an empty one</li>
-        <li>Deleting an environment closes its tabs</li>
+        <li>{d('requestTabs.dragATabToReorder')}</li>
+        <li>{d('requestTabs.renameATabByDouble')}</li>
+        <li>{d('requestTabs.closeATabWithDelete')}</li>
+        <li>{d('requestTabs.max20TabsClosingThe')}</li>
+        <li>{d('requestTabs.deletingAnEnvironmentClosesIts')}</li>
       </ul>
       {@render files([
         'fhir/request-tabs.ts',
@@ -1051,55 +1000,47 @@
     </section>
 
     <section id="token">
-      <h2>Where the token goes</h2>
+      <h2>{d('token.whereTheTokenGoes')}</h2>
       <ul class="points">
-        <li>The FHIR console attaches the access token only to the server it was issued for</li>
+        <li>{d('token.theFHIRConsoleAttachesThe')}</li>
         <li>
-          It follows the session, not the settings: editing the FHIR base or an EHR launch's
-          <code>iss</code> does not move it
+          <Doc key="token.itFollowsTheSessionNot" />
         </li>
         <li>
-          <strong>Header editor:</strong>
+          <Doc key="token.headerEditor" />
           <ul>
             <li>
-              An <code>Authorization</code> header replaces the session's token on that request
+              <Doc key="token.anAuthorizationHeaderReplacesThe" />
             </li>
-            <li>Can build it from a Basic username and password (encoded) or a Bearer token</li>
+            <li>{d('token.canBuildItFromA')}</li>
             <li>
-              Credential headers (<code>Authorization</code>, or named like a key, token, secret or
-              password; the log's redaction test) go only to the FHIR base's origin unless allowed
+              <Doc key="token.credentialHeadersAuthorizationOrNamed" />
             </li>
-            <li>Stored credentials are wiped an hour after their last change</li>
+            <li>{d('token.storedCredentialsAreWipedAn')}</li>
           </ul>
         </li>
       </ul>
       <Figure>
         <TokenRouting />
         {#snippet caption()}
-          <strong>Typed URLs and paging links are checked too.</strong> An absolute URL or a
-          <code>Bundle.link[next]</code> on another host gets the token only once allowed for the page,
-          and the console says when it was withheld. Writes (POST, PUT, PATCH, DELETE) need a switch per
-          server.
+          <Doc key="token.typedURLsAndPagingLinks" />
         {/snippet}
       </Figure>
       <ul class="points">
         <li>
-          <strong>401 / 403 hints:</strong> <code>fhir/denial.ts</code>
+          <Doc key="token.401403HintsFhirDenial" />
           <ul>
             <li>
-              Works out the resource type and operation needed (a search on <code>Patient</code>, a
-              read of <code>Patient/123</code>)
+              <Doc key="token.worksOutTheResourceType" />
             </li>
-            <li>No held scope allows it: names the scope that would</li>
+            <li>{d('token.noHeldScopeAllowsIt')}</li>
             <li>
-              A held scope allows it: the server refused a granted permission (e.g. a client
-              registration missing scopes the token response echoes)
+              {d('token.aHeldScopeAllowsIt')}
             </li>
             <li>
-              Reads <code>WWW-Authenticate</code> (<code>insufficient_scope</code>, requested scope)
-              when exposed to the browser, and says when it is not
+              <Doc key="token.readsWWWAuthenticateInsufficientScope" />
             </li>
-            <li>Computed when the response arrives; a later refresh does not rewrite it</li>
+            <li>{d('token.computedWhenTheResponseArrives')}</li>
           </ul>
         </li>
       </ul>
@@ -1115,19 +1056,17 @@
     </section>
 
     <section id="diagnostics">
-      <h2>Diagnostics</h2>
+      <h2>{d('diagnostics.diagnostics')}</h2>
       <ul class="points">
-        <li>{ALL_CHECKS.length} checks in a fixed order</li>
-        <li>A check is skipped, by name, when one it depends on fails</li>
-        <li>{manualCount} cannot be checked from a browser and say what to check instead</li>
-        <li>Each result carries the raw requests behind it</li>
+        <li>{d('diagnostics.checksInAFixedOrder', { count: ALL_CHECKS.length })}</li>
+        <li>{d('diagnostics.aCheckIsSkippedBy')}</li>
+        <li>{d('diagnostics.cannotBeCheckedFromA', { count: manualCount })}</li>
+        <li>{d('diagnostics.eachResultCarriesTheRaw')}</li>
       </ul>
       <Figure>
         <DiagnosticsOrder />
         {#snippet caption()}
-          <strong>The order is the narrative.</strong> Environment (no network), then documents, server
-          support and reachability, then, with a session, what the server issued. Manual checks run last;
-          the diagram and list below are drawn from the checks themselves.
+          <Doc key="diagnostics.theOrderIsTheNarrative" />
         {/snippet}
       </Figure>
 
@@ -1135,18 +1074,18 @@
         {#each checkGroups as group (group.group)}
           <div class="{card} min-w-0 p-3">
             <h3 class="flex items-baseline justify-between gap-2 text-sm font-semibold">
-              {group.title}
+              {t(group.title)}
               <span class="text-fg-muted font-mono text-xs font-normal">{group.checks.length}</span>
             </h3>
-            <p class="text-fg-muted mt-0.5 mb-2 text-xs">{group.blurb}</p>
+            <p class="text-fg-muted mt-0.5 mb-2 text-xs">{t(group.blurb)}</p>
             <ul class="space-y-1.5">
               {#each group.checks as check (check.id)}
                 <li class="text-xs">
                   <span class="block">{check.title}</span>
                   <span class="text-fg-muted block font-mono text-[11px] break-all">
-                    {check.id}{#if check.dependsOn?.length}&nbsp;· needs {check.dependsOn.join(
-                        ', '
-                      )}{/if}
+                    {check.id}{#if check.dependsOn?.length}&nbsp;· {d('page.needs', {
+                        checks: check.dependsOn.join(', ')
+                      })}{/if}
                   </span>
                 </li>
               {/each}
@@ -1156,32 +1095,27 @@
       </div>
       <ul class="points">
         <li>
-          <strong>A check:</strong> <code>id</code>, <code>title</code>, <code>group</code>,
-          optional
-          <code>dependsOn</code>, and <code>run(ctx)</code> returning a <code>result()</code>
+          <Doc key="diagnostics.aCheckIdTitleGroup" />
           <ul>
-            <li>One file per group in <code>diagnostics/checks/</code></li>
-            <li><code>checks/index.ts</code> sets the order</li>
+            <li><Doc key="diagnostics.oneFilePerGroupIn" /></li>
+            <li><Doc key="diagnostics.checksIndexTsSetsThe" /></li>
           </ul>
         </li>
         <li>
-          <strong><code>DiagnosticsContext</code>:</strong> configuration, discovery documents, endpoints,
-          feature gates and a few session facts, never the session itself
+          <Doc key="diagnostics.diagnosticsContextConfigurationDiscoveryDocumentsEndpoints" />
         </li>
         <li>
-          <strong>Results:</strong> the raw <code>HttpExchange</code>s plus remediation text from
-          <code>diagnostics/remediation.ts</code>
+          <Doc key="diagnostics.resultsTheRawHttpExchangesPlus" />
         </li>
         <li>
-          <strong><code>mutating</code> checks</strong> change the server, so run only on a click
+          <Doc key="diagnostics.mutatingChecksChangeTheServer" />
         </li>
         <li>
-          <strong>Fake code probe:</strong> the CORS group sends a fake authorization code to the
-          token endpoint
+          <Doc key="diagnostics.fakeCodeProbeTheCORS" />
           <ul>
-            <li>No readable response: CORS problem</li>
-            <li><code>invalid_client</code>: client registration problem</li>
-            <li><code>invalid_grant</code>: healthy</li>
+            <li>{d('diagnostics.noReadableResponseCORSProblem')}</li>
+            <li><Doc key="diagnostics.invalidClientClientRegistrationProblem" /></li>
+            <li><Doc key="diagnostics.invalidGrantHealthy" /></li>
           </ul>
         </li>
       </ul>
@@ -1197,82 +1131,81 @@
     </section>
 
     <section id="container">
-      <h2>The container</h2>
+      <h2>{d('container.theContainer')}</h2>
       <ul class="points">
         <li>
-          Two-stage build: Node builds the app, <code>nginxinc/nginx-unprivileged</code> serves it on
-          port 8080 as non-root
+          <Doc key="container.twoStageBuildNodeBuilds" />
         </li>
         <li>
-          No configuration baked in (<code>render-config --defaults-only</code>); CI checks it
+          <Doc key="container.noConfigurationBakedInRender" />
         </li>
         <li>
-          <strong>Startup scripts:</strong>
+          <Doc key="container.startupScripts" />
           <ul>
             <li>
-              <code>40-swiss-config.sh</code> writes <code>/swiss-env.json</code> from the environment
+              <Doc key="container.40SwissConfigShWrites" />
             </li>
             <li>
-              <code>41-swiss-security-headers.sh</code> writes the security headers:
-              <code>frame-ancestors</code> from <code>FRAME_ANCESTORS</code>, <code>nosniff</code>,
-              <code>no-referrer</code>, HSTS, a Permissions-Policy refusing camera, microphone,
-              location and the like, same-origin Cross-Origin-Opener-Policy and
-              Cross-Origin-Resource-Policy; CI checks every location
+              <Doc key="container.41SwissSecurityHeadersSh" />
             </li>
             <li>
-              <code>42-swiss-environments.sh</code> serves a deployment's environments file (below)
+              <Doc key="container.42SwissEnvironmentsShServes" />
             </li>
           </ul>
         </li>
         <li>
-          <strong>Bad input:</strong> a control character or over-long value stops
-          <code>40</code> and <code>41</code> with a <code>swiss: FATAL:</code> line naming the
-          variable, never the value; <code>docker/test-entrypoints.sh</code> feeds them hostile values
-          in CI
+          <Doc key="container.badInputAControlCharacter" />
         </li>
         <li>
-          <strong><code>FRAME_ANCESTORS</code></strong> (for a launch inside an EHR's frame):
+          <Doc key="container.frameANCESTORSForALaunch" />
           <ul>
-            <li>Default: Swiss itself and the public SMART test launcher</li>
+            <li>{d('container.defaultSwissItselfAndThe')}</li>
             <li>
-              Space-separated, <code>self</code> and <code>none</code> unquoted:
-              <code>FRAME_ANCESTORS=self https://ehr.example.org</code>
+              <Doc key="container.spaceSeparatedSelfAndNone" />
             </li>
-            <li>A launch that opens Swiss in a new tab needs nothing</li>
+            <li>{d('container.aLaunchThatOpensSwiss')}</li>
             <li>
-              Chromium-based browsers refuse a public site framing <code>http://localhost</code>;
-              test framing against a deployed Swiss over HTTPS
+              <Doc key="container.chromiumBasedBrowsersRefuseA" />
             </li>
-            <li>The Config screen shows the value being sent, read-only</li>
+            <li>{d('container.theConfigScreenShowsThe')}</li>
           </ul>
         </li>
         <li>
-          <strong>Deployment environments:</strong>
+          <Doc key="container.deploymentEnvironments" />
           <ul>
             <li>
-              Mount a file in the Config screen's export format at
-              <code>/etc/swiss-environments/environments.json</code>, read-only and world-readable
+              <Doc key="container.mountAFileInThe" />
             </li>
-            <li>Served at <code>/swiss-environments.json</code></li>
-            <li>Its environments appear beside Default, read-only, with browser edits on top</li>
-            <li><code>defaultEnvironment</code> picks where a first visit starts</li>
-            <li>An environment may carry a Backend Services key</li>
+            <li><Doc key="container.servedAtSwissEnvironmentsJson" /></li>
+            <li>{d('container.itsEnvironmentsAppearBesideDefault')}</li>
+            <li><Doc key="container.defaultEnvironmentPicksWhereAFirst" /></li>
+            <li>{d('container.anEnvironmentMayCarryA')}</li>
             <li>
-              The script refuses a directory at that path (Docker's leftover when the host file is
-              missing), a file over 1,000,000 bytes, or a non-object JSON; the app reports anything
-              else on the Config screen
+              {d('container.theScriptRefusesADirectory')}
             </li>
-            <li>No file: nginx answers 404, not the app shell</li>
-            <li>Served to anyone who can reach Swiss; the app warns about secrets or keys in it</li>
+            <li>{d('container.noFileNginxAnswers404')}</li>
+            <li>{d('container.servedToAnyoneWhoCan')}</li>
             <li>
-              Without file mounts: <code>FROM</code> this image and <code>COPY</code> the file to the
-              same path
+              <Doc key="container.withoutFileMountsFROMThis" />
             </li>
+          </ul>
+        </li>
+        <li>
+          <Doc key="container.translations" />
+          <ul>
+            <li>
+              <Doc key="container.oneFilePerLanguageAt" />
+            </li>
+            <li>
+              <Doc key="container.toUseYourOwnMount" />
+            </li>
+            <li>{d('container.aMissingFileOrMessage')}</li>
           </ul>
         </li>
       </ul>
       {@render files([
         'Dockerfile',
+        'static/locales/',
         'docker/nginx.conf',
         'docker/docker-entrypoint.d/',
         'environments/deployment.ts',
@@ -1282,11 +1215,11 @@
       ])}
     </section>
 
-    <p class="part">Working on Swiss</p>
+    <p class="part">{d('intro.workingOnSwiss')}</p>
 
     <section id="setup">
-      <h2>Set up</h2>
-      <p>You need Node 22.17 or newer.</p>
+      <h2>{d('setup.setUp')}</h2>
+      <p>{d('setup.youNeedNode2217')}</p>
       <pre><code
           >cp .env.example .env
 npm install
@@ -1294,53 +1227,48 @@ npm run dev</code
         ></pre>
       <ul class="points">
         <li>
-          Port 4200 is fixed: client registrations use <code>http://localhost:4200/callback</code>
+          <Doc key="setup.port4200IsFixedClient" />
         </li>
         <li>
-          <code>npm run dev</code> renders <code>.env</code> into
-          <code>static/swiss-env.json</code>; restart it after editing <code>.env</code>
+          <Doc key="setup.npmRunDevRendersEnv" />
         </li>
         <li>
-          Use <code>http://localhost</code>, not <code>http://192.168.x.x</code>: PKCE needs
-          <code>crypto.subtle</code>, which needs a secure context
+          <Doc key="setup.useHttpLocalhostNotHttp" />
         </li>
       </ul>
-      <h3>Servers to test against</h3>
+      <h3>{d('setup.serversToTestAgainst')}</h3>
       <ul class="points">
         <li>
-          <strong>Defaults in <code>.env.example</code>:</strong>
+          <Doc key="setup.defaultsInEnvExample" />
           <ul>
-            <li>SMART authorization server: <code>http://localhost:9200</code></li>
-            <li>FHIR server it protects: <code>http://localhost:8000</code></li>
+            <li><Doc key="setup.smartAuthorizationServerHttpLocalhost" /></li>
+            <li><Doc key="setup.fhirServerItProtectsHttp" /></li>
             <li>
-              Public client <code>swiss</code>, redirect URI
-              <code>http://localhost:4200/callback</code>
+              <Doc key="setup.publicClientSwissRedirectURI" />
             </li>
           </ul>
         </li>
         <li>
-          <strong>Public SMART sandbox:</strong> accepts any client ID and redirect URI. Copy a
-          launch URL from its page (settings live in its <code>/sim/</code> segment);
-          <code>.do/app.yaml</code> has a decoded example.
+          <Doc key="setup.publicSMARTSandboxAcceptsAny" />
         </li>
       </ul>
     </section>
 
     <section id="commands">
-      <h2>Commands</h2>
+      <h2>{d('commands.commands')}</h2>
       <div class="border-border mt-4 overflow-x-auto rounded-lg border">
         <table class="w-full min-w-160 text-sm">
           <thead class="bg-surface text-fg-muted text-left text-[11px] tracking-wider uppercase">
             <tr>
-              <th class="px-3 py-2 font-semibold">Command</th>
-              <th class="px-3 py-2 font-semibold">What it does</th>
+              <th class="px-3 py-2 font-semibold">{d('commands.command')}</th>
+              <th class="px-3 py-2 font-semibold">{d('commands.whatItDoes')}</th>
             </tr>
           </thead>
           <tbody>
             {#each commands as row (row.cmd)}
               <tr class="border-border border-t align-top">
                 <td class="px-3 py-2 font-mono text-xs break-all">{row.cmd}</td>
-                <td class="px-3 py-2">{row.what}</td>
+                <td class="px-3 py-2">{d(row.what)}</td>
               </tr>
             {/each}
           </tbody>
@@ -1348,37 +1276,34 @@ npm run dev</code
       </div>
       <ul class="points">
         <li>
-          CI runs lint, type-check, unit tests, build, end-to-end and container tests; run the first
-          three before pushing
+          {d('commands.ciRunsLintTypeCheck')}
         </li>
-        <li>First end-to-end run: <code>npx playwright install chromium firefox</code></li>
+        <li><Doc key="commands.firstEndToEndRun" /></li>
         <li>
-          Playwright reuses a server on port 4173; a stale <code>vite preview</code> there means an old
-          build
+          <Doc key="commands.playwrightReusesAServerOn" />
         </li>
         <li>
-          Leave <code>CFFIXED_USER_HOME</code> in <code>playwright.config.ts</code>: Firefox on
-          macOS 27 needs it
+          <Doc key="commands.leaveCFFIXEDUSERHOMEIn" />
         </li>
       </ul>
     </section>
 
     <section id="source">
-      <h2>Reading the source</h2>
+      <h2>{d('source.readingTheSource')}</h2>
       <ul class="points">
-        <li>Static SvelteKit app; only runtime dependency is <code>jose</code></li>
+        <li><Doc key="source.staticSvelteKitAppOnlyRuntime" /></li>
         <li>
-          Pages in <code>src/routes/</code>, the rest in <code>src/lib/</code> (<code>#lib/…</code>)
+          <Doc key="source.pagesInSrcRoutesThe" />
         </li>
-        <li>Unit tests beside the code as <code>*.test.ts</code></li>
+        <li><Doc key="source.unitTestsBesideTheCode" /></li>
       </ul>
       <div class="border-border mt-4 overflow-x-auto rounded-lg border">
         <table class="w-full min-w-160 text-sm">
           <thead class="bg-surface text-fg-muted text-left text-[11px] tracking-wider uppercase">
             <tr>
-              <th class="px-3 py-2 font-semibold">Directory</th>
-              <th class="px-3 py-2 font-semibold">What it owns</th>
-              <th class="px-3 py-2 font-semibold">Start with</th>
+              <th class="px-3 py-2 font-semibold">{d('source.directory')}</th>
+              <th class="px-3 py-2 font-semibold">{d('source.whatItOwns')}</th>
+              <th class="px-3 py-2 font-semibold">{d('source.startWith')}</th>
             </tr>
           </thead>
           <tbody>
@@ -1387,7 +1312,7 @@ npm run dev</code
                 <td class="text-primary px-3 py-2 font-mono text-xs whitespace-nowrap">
                   {row.dir}
                 </td>
-                <td class="px-3 py-2">{row.owns}</td>
+                <td class="px-3 py-2">{d(row.owns)}</td>
                 <td class="px-3 py-2 font-mono text-xs">
                   {#each row.start as file (file)}<span class="block">{file}</span>{/each}
                 </td>
@@ -1398,61 +1323,58 @@ npm run dev</code
       </div>
       <ul class="points">
         <li>
-          <strong>Outside <code>src/</code>:</strong>
+          <Doc key="source.outsideSrc" />
           <ul>
-            <li><code>docker/</code>, <code>Dockerfile</code> - the image</li>
-            <li><code>config/env.template.json</code> - settings read from <code>.env</code></li>
-            <li><code>scripts/render-config.mjs</code> - renders them in development</li>
-            <li><code>.github/workflows/</code> - CI and release</li>
-            <li><code>.do/app.yaml</code> - the hosted app</li>
+            <li><Doc key="source.dockerDockerfileTheImage" /></li>
+            <li><Doc key="source.configEnvTemplateJsonSettings" /></li>
+            <li><Doc key="source.scriptsRenderConfigMjsRenders" /></li>
+            <li><Doc key="source.githubWorkflowsCIAndRelease" /></li>
+            <li><Doc key="source.doAppYamlTheHosted" /></li>
           </ul>
         </li>
       </ul>
     </section>
 
     <section id="conventions">
-      <h2>Conventions</h2>
+      <h2>{d('conventions.conventions')}</h2>
       <ul class="points">
         <li>
-          <strong>Stores are classes:</strong> private <code>$state</code>, <code>readonly</code>
-          <code>$derived</code> values, methods, one exported instance. Copy
-          <code>http/log.svelte.ts</code>.
+          <Doc key="conventions.storesAreClassesPrivateState" />
         </li>
         <li>
-          <strong>Inject dependencies:</strong> request functions take an optional
-          <code>fetchImpl</code>; tests pass a fake, not a global mock
+          <Doc key="conventions.injectDependenciesRequestFunctionsTake" />
         </li>
         <li>
-          <strong>UI text:</strong> use the user's words, say what a button does, and make errors say
-          what went wrong and how to fix it
+          <Doc key="conventions.uiTextUseTheUsers" />
+        </li>
+        <li>
+          <Doc key="conventions.languagesInterfaceTextComesFrom" />
         </li>
       </ul>
     </section>
 
     <section id="testing">
-      <h2>Testing</h2>
-      <h3>Unit tests</h3>
+      <h2>{d('testing.testing')}</h2>
+      <h3>{d('testing.unitTests')}</h3>
       <ul class="points">
-        <li>Vitest in Node, no DOM: test libraries here, store-dependent code end-to-end</li>
+        <li>{d('testing.vitestInNodeNoDOM')}</li>
         <li>
-          Fake <code>fetchImpl</code>: answer expected URLs, refuse the rest (see
-          <code>oidc/id-token.test.ts</code>)
+          <Doc key="testing.fakeFetchImplAnswerExpectedURLs" />
         </li>
         <li>
-          Checks: hand-build a <code>DiagnosticsContext</code> (see
-          <code>checks/capabilities.test.ts</code>)
+          <Doc key="testing.checksHandBuildADiagnosticsContext" />
         </li>
       </ul>
-      <h3>End-to-end tests</h3>
+      <h3>{d('testing.endToEndTests')}</h3>
       <p>
-        Playwright, Chromium and Firefox, on a production build. <code>e2e/fixtures.ts</code> provides:
+        <Doc key="testing.playwrightChromiumAndFirefoxOn" />
       </p>
       <div class="border-border mt-3 overflow-x-auto rounded-lg border">
         <table class="w-full min-w-160 text-sm">
           <thead class="bg-surface text-fg-muted text-left text-[11px] tracking-wider uppercase">
             <tr>
-              <th class="px-3 py-2 font-semibold">Fixture</th>
-              <th class="px-3 py-2 font-semibold">What it does</th>
+              <th class="px-3 py-2 font-semibold">{d('testing.fixture')}</th>
+              <th class="px-3 py-2 font-semibold">{d('testing.whatItDoes')}</th>
             </tr>
           </thead>
           <tbody>
@@ -1461,7 +1383,7 @@ npm run dev</code
                 <td class="text-primary px-3 py-2 font-mono text-xs whitespace-nowrap">
                   {row.name}
                 </td>
-                <td class="px-3 py-2">{row.what}</td>
+                <td class="px-3 py-2">{d(row.what)}</td>
               </tr>
             {/each}
           </tbody>
@@ -1469,230 +1391,210 @@ npm run dev</code
       </div>
       <ul class="points">
         <li>
-          Most specs seed a session; <code>e2e/flow.spec.ts</code> signs in for real against a stub that
-          checks PKCE and signs ID tokens. Add sign-in scenarios there.
+          <Doc key="testing.mostSpecsSeedASession" />
         </li>
-        <li>Open token panels (<code>&lt;details&gt;</code>) before asserting on their notes</li>
+        <li><Doc key="testing.openTokenPanelsDetailsBefore" /></li>
         <li>
-          Phone viewport:
-          <code>test.use(&#123; viewport: &#123; width: 402, height: 874 &#125; &#125;)</code>
-          (<code>e2e/responsive.spec.ts</code>)
+          <Doc key="testing.phoneViewportTestUseViewport" />
         </li>
         <li>
           <strong><code>e2e/security.spec.ts</code>:</strong>
           <ul>
-            <li>No credential in a URL, <code>localStorage</code> or the stored log</li>
-            <li>No link from a discovered <code>javascript:</code> URL</li>
-            <li>No markup injected by an environments file</li>
+            <li><Doc key="testing.noCredentialInAURL" /></li>
+            <li><Doc key="testing.noLinkFromADiscovered" /></li>
+            <li>{d('testing.noMarkupInjectedByAn')}</li>
           </ul>
         </li>
       </ul>
-      <h3 id="conformance">Conformance runs</h3>
+      <h3 id="conformance">{d('testing.conformanceRuns')}</h3>
       <ul class="points">
         <li>
-          Docker suites in <code>conformance/</code>, own Playwright project, local only (not
-          <code>test:e2e</code>, not CI)
+          <Doc key="testing.dockerSuitesInConformanceOwn" />
         </li>
-        <li>Swiss is set up by an imported environments file and driven through its pages</li>
+        <li>{d('testing.swissIsSetUpBy')}</li>
         <li>
-          <strong>OpenID Connect RP suite:</strong> one fault per test (wrong issuer, missing claim,
-          bad signature, no <code>kid</code>)
+          <Doc key="testing.openIDConnectRPSuiteOne" />
         </li>
         <li>
-          <strong>SMART client suite:</strong> public, confidential symmetric, confidential asymmetric,
-          Backend Services
+          <Doc key="testing.smartClientSuitePublicConfidential" />
         </li>
         <li>
-          <strong>Negative tests:</strong> judged on Swiss's finding; the harness calls UserInfo only
-          when Swiss reported nothing
+          <Doc key="testing.negativeTestsJudgedOnSwisss" />
         </li>
         <li>
-          <strong><code>conformance/expectations/</code>:</strong> expected outcome, finding and
-          reason per test; any difference fails. <code>UPDATE_EXPECTATIONS=1</code> records a run.
+          <Doc key="testing.conformanceExpectationsExpectedOutcomeFinding" />
         </li>
         <li>
-          <strong>FHIR base:</strong> Swiss itself for the OpenID suite (it fails on unexpected requests);
-          a CORS proxy in front of the SMART suite
+          <Doc key="testing.fhirBaseSwissItselfFor" />
         </li>
         <li>
-          <strong>Security scan:</strong> <code>scripts/security-scan.mjs</code> scans the shipping
-          image on a private network, with and without an environments file. Every alert needs a
-          reasoned row in <code>conformance/owasp/rules.tsv</code>; unlisted or FAIL fails the run.
+          <Doc key="testing.securityScanScriptsSecurityScan" />
         </li>
         <li>
-          <strong>Reports:</strong> <code>conformance/results/</code>, git-ignored
+          <Doc key="testing.reportsConformanceResultsGitIgnored" />
         </li>
       </ul>
     </section>
 
     <section id="changes">
-      <h2>Making changes</h2>
+      <h2>{d('changes.makingChanges')}</h2>
       <div class="mt-4 grid gap-3 md:grid-cols-2" data-testid="recipes">
         <div class="{card} p-4">
-          <h3 class="text-sm font-semibold">Add a diagnostic check</h3>
+          <h3 class="text-sm font-semibold">{d('changes.addADiagnosticCheck')}</h3>
           <ol class="steps">
             <li>
-              Write a <code>Check</code> in <code>diagnostics/checks/</code>: <code>id</code>,
-              <code>title</code>, <code>group</code>, <code>run(ctx)</code> returning
-              <code>result(&#123; status, summary &#125;)</code>.
+              <Doc key="changes.writeACheckInDiagnostics" />
             </li>
-            <li>Append it to the file's array; position is report order.</li>
+            <li>{d('changes.appendItToTheFiles')}</li>
             <li>
-              <code>dependsOn</code> for a prerequisite check; <code>mutating: true</code> if it changes
-              the server.
+              <Doc key="changes.dependsOnForAPrerequisiteCheck" />
             </li>
             <li>
-              Request via <code>probe()</code> with <code>ctx.fetchImpl</code>; return the
-              exchanges.
+              <Doc key="changes.requestViaProbeWithCtx" />
             </li>
             <li>
-              Fix-it text: <code>REMEDIATIONS</code> in <code>diagnostics/remediation.ts</code>.
+              <Doc key="changes.fixItTextREMEDIATIONSIn" />
             </li>
-            <li>Unit test with a hand-built context. This page lists it automatically.</li>
+            <li>{d('changes.unitTestWithAHand')}</li>
           </ol>
         </div>
         <div class="{card} p-4">
-          <h3 class="text-sm font-semibold">Add a setting</h3>
+          <h3 class="text-sm font-semibold">{d('changes.addASetting')}</h3>
           <ol class="steps">
             <li>
-              Key in <code>AppConfig</code> (<code>config/types.ts</code>), safe default in
-              <code>config/defaults.ts</code>.
+              <Doc key="changes.keyInAppConfigConfigTypes" />
             </li>
             <li>
-              Row in <code>FIELDS</code> (<code>config/fields.ts</code>): <code>label</code>,
-              <code>help</code>, <code>kind</code>, <code>parse</code>, <code>authCritical</code>,
-              <code>emptyMeansUnset</code>.
+              <Doc key="changes.rowInFIELDSConfigFields" />
             </li>
             <li>
-              From <code>.env</code>: set <code>envKey</code>; add it to
-              <code>config/env.template.json</code>, <code>40-swiss-config.sh</code> (validated list
-              and JSON), <code>.env.example</code> and the README's settings table.
+              <Doc key="changes.fromEnvSetEnvKeyAdd" />
             </li>
-            <li>Run <code>docker/test-entrypoints.sh</code> against a fresh image.</li>
+            <li><Doc key="changes.runDockerTestEntrypointsSh" /></li>
           </ol>
         </div>
         <div class="{card} p-4">
-          <h3 class="text-sm font-semibold">Explain a claim or header parameter</h3>
+          <h3 class="text-sm font-semibold">{d('changes.explainAClaimOrHeader')}</h3>
           <ol class="steps">
             <li>
-              Add to <code>DEFINITIONS</code> or <code>HEADER_DEFINITIONS</code> in
-              <code>oidc/claims.ts</code>.
+              <Doc key="changes.addToDEFINITIONSOrHEADER" />
             </li>
             <li>
-              Give a one-sentence summary and spec section (<code>claims.test.ts</code> checks).
+              <Doc key="changes.giveAOneSentenceSummary" />
             </li>
           </ol>
         </div>
         <div class="{card} p-4">
-          <h3 class="text-sm font-semibold">Test a sign-in scenario</h3>
+          <h3 class="text-sm font-semibold">{d('changes.testASignInScenario')}</h3>
           <ol class="steps">
-            <li>Add a case to <code>e2e/flow.spec.ts</code>.</li>
+            <li><Doc key="changes.addACaseToE2e" /></li>
             <li>
-              Set stub options: wrong nonce, missing <code>iss</code>, another key, dead
-              <code>jwks_uri</code>.
+              <Doc key="changes.setStubOptionsWrongNonce" />
             </li>
-            <li>Assert on what Swiss shows, and that the session survives.</li>
+            <li>{d('changes.assertOnWhatSwissShows')}</li>
           </ol>
         </div>
         <div class="{card} p-4">
-          <h3 class="text-sm font-semibold">Add a page</h3>
+          <h3 class="text-sm font-semibold">{d('changes.addAPage')}</h3>
           <ol class="steps">
             <li>
-              Create <code>src/routes/&lt;name&gt;/+page.svelte</code>; add it to <code>items</code>
-              in
-              <code>components/Nav.svelte</code>.
+              <Doc key="changes.createSrcRoutesNamePage" />
             </li>
-            <li>The layout supplies nav, exchange log drawer, session status and clock.</li>
-            <li>Add it to <code>e2e/responsive.spec.ts</code> (no sideways scroll at 402px).</li>
+            <li>{d('changes.theLayoutSuppliesNavExchange')}</li>
+            <li><Doc key="changes.addItToE2eResponsive" /></li>
           </ol>
         </div>
         <div class="{card} p-4">
-          <h3 class="text-sm font-semibold">Document a FHIR server</h3>
+          <h3 class="text-sm font-semibold">{d('changes.addOrTranslateText')}</h3>
           <ol class="steps">
-            <li>Add a folder of its settings under <code>fhirserverinstructions/</code>.</li>
-            <li>Link it from the README's "Working with FHIR servers", not the app.</li>
+            <li>
+              <Doc key="changes.addAKeyToI18n" />
+            </li>
+            <li>
+              <Doc key="changes.callTKeyNameIn" />
+            </li>
+            <li>
+              <Doc key="changes.translateItInStaticLocales" />
+            </li>
+            <li><Doc key="changes.thisPage" /></li>
+            <li>
+              <Doc key="changes.pickPseudoInTheLanguage" />
+            </li>
+            <li>{d('changes.at90TranslatedBrowsersThat')}</li>
+          </ol>
+        </div>
+        <div class="{card} p-4">
+          <h3 class="text-sm font-semibold">{d('changes.documentAFHIRServer')}</h3>
+          <ol class="steps">
+            <li><Doc key="changes.addAFolderOfIts" /></li>
+            <li>{d('changes.linkItFromTheREADMEs')}</li>
           </ol>
         </div>
       </div>
     </section>
 
     <section id="rules">
-      <h2>Rules the code relies on</h2>
+      <h2>{d('rules.rulesTheCodeReliesOn')}</h2>
       <ul class="rules">
         <li>
-          Every request goes through <code>probe()</code>; a bare <code>fetch</code> skips the exchange
-          log.
+          <Doc key="rules.everyRequestGoesThroughProbe" />
         </li>
-        <li>No discovery from an <code>$effect</code> on settings: it fires per keystroke.</li>
+        <li><Doc key="rules.noDiscoveryFromAnEffect" /></li>
         <li>
-          Token destination: session's <code>configSnapshot.fhirBaseUrl</code>, never
-          <code>config.current.fhirBaseUrl</code>.
+          <Doc key="rules.tokenDestinationSessionsConfigSnapshotFhirBaseUrl" />
         </li>
         <li>
-          Before using <code>diagnostics.endpoints</code>, re-discover if
-          <code>diagnostics.discoveryStale</code>.
+          <Doc key="rules.beforeUsingDiagnosticsEndpointsRe" />
         </li>
         <li>
-          URLs from a server or link pass <code>httpUrl()</code> before navigating or linking.
+          <Doc key="rules.uRLsFromAServerOr" />
         </li>
         <li>
-          Storage and server text are untrusted: validate reads; build objects from outside keys
-          with a <code>Map</code> or <code>Object.fromEntries</code>.
+          <Doc key="rules.storageAndServerTextAre" />
         </li>
         <li>
-          No secret on disk or in a URL: client secret stays out of snapshots and the authorization
-          URL; exchanges are redacted before saving.
+          {d('rules.noSecretOnDiskOr')}
         </li>
-        <li>Checks report, never block. Only bad deployment input stops the container.</li>
+        <li>{d('rules.checksReportNeverBlockOnly')}</li>
       </ul>
     </section>
 
     <section id="contributing">
-      <h2>Changelog and commits</h2>
+      <h2>{d('contributing.changelogAndCommits')}</h2>
       <ul class="points">
         <li>
-          <strong>Changelog:</strong> each user-facing change, from the user's side, in
-          <code>CHANGELOG.md</code> under <code># Unreleased</code> as Added, Changed or Fixed
+          <Doc key="contributing.changelogEachUserFacingChange" />
         </li>
         <li>
-          <strong>Commits:</strong> imperative subject naming the effect ("Keep the exchange log bar on
-          one line on a phone"); body says why
+          <Doc key="contributing.commitsImperativeSubjectNamingThe" />
         </li>
-        <li><strong>Pull requests:</strong> against <code>main</code>; CI must pass to merge</li>
+        <li><Doc key="contributing.pullRequestsAgainstMainCI" /></li>
       </ul>
     </section>
 
     <section id="shipping">
-      <h2>Releasing</h2>
+      <h2>{d('shipping.releasing')}</h2>
       <ul class="points">
-        <li>A release is a version tag</li>
-        <li>Nothing publishes until full CI passes on the tagged commit</li>
-        <li>The hosted copy then updates itself</li>
+        <li>{d('shipping.aReleaseIsAVersion')}</li>
+        <li>{d('shipping.nothingPublishesUntilFullCI')}</li>
+        <li>{d('shipping.theHostedCopyThenUpdates')}</li>
       </ul>
       <pre><code>npm version 3.2.0 &amp;&amp; git push --follow-tags</code></pre>
       <ol class="steps">
-        <li>Move <code># Unreleased</code> in <code>CHANGELOG.md</code> to the new version.</li>
+        <li><Doc key="shipping.moveUnreleasedInCHANGELOGMd" /></li>
         <li>
-          Run the command above: it bumps <code>package.json</code>, commits, tags and pushes.
+          <Doc key="shipping.runTheCommandAboveIt" />
         </li>
       </ol>
       <Figure>
         <ReleasePipeline />
         {#snippet caption()}
-          <strong>One tag, four image tags.</strong> <code>v3.2.0</code> publishes
-          <code>3.2.0</code>,
-          <code>3.2</code>, <code>3</code> and <code>latest</code> (amd64, arm64). The hosted app
-          runs
-          <code>3</code>; the deploy job redeploys it and checks the live
-          <code>/swiss-env.json</code>
-          is rendered. Pre-releases (<code>v3.2.0-rc.1</code>) publish only their tag and don't
-          deploy.
+          <Doc key="shipping.oneTagFourImageTags" />
         {/snippet}
       </Figure>
       <ul class="points">
         <li>
-          <strong>Registry overview:</strong> generated from the README each release; diagrams become
-          links, relative links pin to the tag
+          <Doc key="shipping.registryOverviewGeneratedFromThe" />
         </li>
       </ul>
       {@render files([
@@ -1742,7 +1644,7 @@ npm run dev</code
   .hiw section > p {
     margin-top: 0.75rem;
   }
-  .hiw code {
+  .hiw :global(code) {
     font-family: var(--font-mono);
     font-size: 0.85em;
     background: var(--color-surface-2);
@@ -1759,7 +1661,7 @@ npm run dev</code
     padding: 0.75rem 1rem;
     font-size: 0.875rem;
   }
-  .hiw pre code {
+  .hiw pre :global(code) {
     background: none;
     padding: 0;
     font-size: inherit;

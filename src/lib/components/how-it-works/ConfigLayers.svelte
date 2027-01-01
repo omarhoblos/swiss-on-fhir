@@ -14,11 +14,15 @@
  limitations under the License.
 -->
 
+<script lang="ts">
+  import { d } from '#lib/i18n/docs.svelte.ts';
+</script>
+
 <svg
   class="dg block h-auto w-full min-w-180"
   viewBox="0 0 940 278"
   role="img"
-  aria-label="config.current merges four layers per field, for the environment this tab uses: baked defaults, the environment's own values (the runtime file from .env for Default), that environment's Config screen overrides in localStorage, and an EHR launch's iss, which is never saved. Each environment's client secret has its own storage slot."
+  aria-label={d('diagramConfigLayers.description')}
 >
   <defs>
     <marker
@@ -47,39 +51,41 @@
 
   <path class="ln" d="M26 246 V34" marker-end="url(#s2m)" />
   <text class="m" transform="translate(16 140) rotate(-90)" text-anchor="middle">
-    higher layer wins, per field
+    {d('diagramConfigLayers.higherLayerWinsPerField')}
   </text>
 
   <rect class="box" x="48" y="22" width="552" height="46" rx="6" />
   <text class="c" x="64" y="50">launch</text>
-  <text x="190" y="50">the iss an EHR launch passes</text>
-  <text class="m" x="440" y="50">never saved</text>
+  <text x="190" y="50">{d('diagramConfigLayers.theIssAnEHRLaunch')}</text>
+  <text class="m" x="440" y="50">{d('diagramConfigLayers.neverSaved')}</text>
 
   <rect class="box" x="48" y="80" width="552" height="46" rx="6" />
   <text class="c" x="64" y="108">overrides</text>
-  <text x="190" y="108">Config screen edits, per environment</text>
-  <text class="cs ts" x="440" y="108">localStorage, by id</text>
+  <text x="190" y="108">{d('diagramConfigLayers.configScreenEditsPerEnvironment')}</text>
+  <text class="cs ts" x="440" y="108">{d('diagramConfigLayers.localStorageById')}</text>
 
   <rect class="box" x="48" y="138" width="552" height="46" rx="6" />
   <text class="c" x="64" y="166">base</text>
-  <text x="190" y="166">the environment's own values</text>
-  <text class="m" x="440" y="166">Default: .env</text>
+  <text x="190" y="166">{d('diagramConfigLayers.theEnvironmentsOwnValues')}</text>
+  <text class="m" x="440" y="166">{d('diagramConfigLayers.defaultEnv')}</text>
 
   <rect class="box" x="48" y="196" width="552" height="46" rx="6" />
   <text class="c" x="64" y="224">DEFAULTS</text>
-  <text x="190" y="224">baked into the build</text>
+  <text x="190" y="224">{d('diagramConfigLayers.bakedIntoTheBuild')}</text>
   <text class="m" x="440" y="224">src/lib/config/defaults.ts</text>
 
   <path class="ln" d="M600 45 H630 V219 H600 M600 103 H630 M600 161 H630" />
   <path class="la" d="M630 132 H676" marker-end="url(#s2a)" />
-  <text class="m" x="653" y="124" text-anchor="middle">merge</text>
+  <text class="m" x="653" y="124" text-anchor="middle">{d('diagramConfigLayers.merge')}</text>
 
   <rect class="box-a" x="680" y="102" width="244" height="60" rx="6" />
   <text class="c ta" x="802" y="128" text-anchor="middle">config.current</text>
-  <text class="m" x="802" y="148" text-anchor="middle">this tab's environment</text>
+  <text class="m" x="802" y="148" text-anchor="middle">
+    {d('diagramConfigLayers.thisTabsEnvironment')}
+  </text>
 
   <rect class="box-s" x="680" y="190" width="244" height="62" rx="6" />
-  <text class="t ts" x="694" y="212">client secret, per environment</text>
-  <text class="m" x="694" y="230">own slot, sessionStorage by default</text>
-  <text class="m" x="694" y="245">never copied into a launch</text>
+  <text class="t ts" x="694" y="212">{d('diagramConfigLayers.clientSecretPerEnvironment')}</text>
+  <text class="m" x="694" y="230">{d('diagramConfigLayers.ownSlotSessionStorageByDefault')}</text>
+  <text class="m" x="694" y="245">{d('diagramConfigLayers.neverCopiedIntoALaunch')}</text>
 </svg>
