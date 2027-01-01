@@ -15,9 +15,12 @@
 -->
 
 <script lang="ts">
+  import { i18n, t } from '#lib/i18n/i18n.svelte.ts';
+  import Message from '#lib/i18n/Message.svelte';
   import { config } from '#lib/config/config.svelte.ts';
   import { fieldSpec, type FieldSpec } from '#lib/config/fields.ts';
   import type { AppConfig } from '#lib/config/types.ts';
+  import type { ParamMessageKey } from '#lib/i18n/types.ts';
   import { keyPairInfo, type KeyPairInfo } from '#lib/oidc/keys.ts';
   import { formatAbsolute } from '#lib/time.ts';
   import ConfigField from '#lib/components/ConfigField.svelte';
@@ -38,6 +41,15 @@
     'tokenStorage',
     'redactSecrets'
   ]);
+
+  /** A file for another version of Swiss could be wrong in every line. */
+  const MAX_TRANSLATION_PROBLEMS = 20;
+
+  const KEY_SOURCES = {
+    generated: 'config.keyGenerated',
+    imported: 'config.keyImported',
+    deployment: 'config.keyFromDeployment'
+  } as const satisfies Record<KeyPairInfo['source'], ParamMessageKey>;
 
   /** The active environment's Backend Services key, re-read when the environment changes. */
   let backendKey = $state<KeyPairInfo | null>(null);
@@ -60,17 +72,15 @@
     onclick={() => edited.forEach((f) => config.resetField(f.key))}
     disabled={edited.length === 0}
   >
-    Reset All
+    {t('config.resetCard')}
   </button>
 {/snippet}
 
 <div class="space-y-6">
   <header>
-    <h1 class="text-2xl font-semibold">Configuration</h1>
+    <h1 class="text-2xl font-semibold">{t('config.title')}</h1>
     <p class="text-fg-muted mt-1 text-sm">
-      The Default environment starts from <code class="font-mono text-xs">.env</code>. Edits here
-      are stored in this browser, over each environment&rsquo;s own values; they never change
-      <code class="font-mono text-xs">.env</code>.
+      <Message key="config.intro" />
     </p>
   </header>
 
@@ -79,7 +89,7 @@
   {/if}
 
   {#if config.deploymentIssues.length > 0}
-    <Alert severity="warning" title="The deployment's environments file has problems">
+    <Alert severity="warning" title={t('config.fileProblems')}>
       <ul class="list-inside list-disc space-y-0.5">
         {#each config.deploymentIssues as issue, i (i)}
           <li>{issue}</li>
@@ -88,41 +98,64 @@
     </Alert>
   {/if}
 
+  {#if i18n.problems.length > 0}
+    <Alert severity="warning" title={t('config.translationProblems')}>
+      <p>{t('config.translationProblemsNote')}</p>
+      <ul class="mt-2 list-inside list-disc space-y-0.5">
+        {#each i18n.problems.slice(0, MAX_TRANSLATION_PROBLEMS) as problem, i (i)}
+          <li class="wrap-anywhere">{problem}</li>
+        {/each}
+      </ul>
+      {#if i18n.problems.length > MAX_TRANSLATION_PROBLEMS}
+        <p class="mt-2">
+          {t('config.translationProblemsMore', {
+            count: i18n.problems.length - MAX_TRANSLATION_PROBLEMS
+          })}
+        </p>
+      {/if}
+    </Alert>
+  {/if}
+
   {#if config.deploymentServesSecrets || config.deploymentServesKeys}
-    <Alert severity="warning" title="The deployment's environments file is served in plaintext">
+    <Alert severity="warning" title={t('config.filePlaintext')}>
       <p>
-        It carries {config.deploymentServesSecrets && config.deploymentServesKeys
-          ? 'client secrets and private keys'
-          : config.deploymentServesSecrets
-            ? 'client secrets'
-            : 'private keys'}, and <code class="font-mono text-xs">/swiss-environments.json</code>
-        is readable by anyone who can reach this Swiss. Only ship these on a network you control.
+        <Message
+          key={!config.deploymentServesKeys
+            ? 'config.fileCarriesSecrets'
+            : config.deploymentServesSecrets
+              ? 'config.fileCarriesBoth'
+              : 'config.fileCarriesKeys'}
+        />
       </p>
     </Alert>
   {/if}
 
   {#if config.loadError}
-    <Alert
-      severity="error"
-      title="The Default environment's runtime configuration file could not be loaded"
-    >
+    <Alert severity="error" title={t('config.runtimeNotLoaded')}>
       <p>{config.loadError}</p>
       <p class="mt-2">
-        Swiss is using its built-in defaults, not the deployment&rsquo;s
-        <code class="font-mono text-xs">.env</code>. You can still set everything below.
+        <Message key="config.runtimeNotLoadedNote" />
       </p>
     </Alert>
   {/if}
 
   {#if config.launchInfo}
-    <Alert severity="info" title="FHIR base URL overridden by an EHR launch">
+    <Alert severity="info" title={t('config.launchOverride')}>
       <p>
-        Using <code class="font-mono text-xs">{config.launchInfo.fhirBaseUrl}</code> from the
-        EHR&rsquo;s
-        <code class="font-mono text-xs">iss</code>{#if config.launchInfo.overriddenFhirBaseUrl}
-          instead of
-          <code class="font-mono text-xs">{config.launchInfo.overriddenFhirBaseUrl}</code>{/if}. Not
-        saved.
+        {#if config.launchInfo.overriddenFhirBaseUrl}
+          <Message
+            key="config.launchOverrideInstead"
+            params={{
+              used: config.launchInfo.fhirBaseUrl,
+              configured: config.launchInfo.overriddenFhirBaseUrl
+            }}
+          />
+        {:else}
+          <Message
+            key="config.launchOverrideNote"
+            params={{ used: config.launchInfo.fhirBaseUrl }}
+          />
+        {/if}
       </p>
     </Alert>
   {/if}
@@ -134,15 +167,11 @@
   <EnvironmentsCard />
 
   <Card
-    title={`Editing: ${config.activeEnvironment.name}`}
-    subtitle="The servers this environment talks to, and which launch the Launch page opens with."
+    title={t('config.editing', { name: config.activeEnvironment.name })}
+    subtitle={t('config.serversNote')}
   >
     {#snippet actions()}
-      {@render resetAll(
-        serverFields,
-        'Reset all server settings',
-        'Return every server setting edited here to the environment’s own value'
-      )}
+      {@render resetAll(serverFields, t('config.resetServers'), t('config.resetServersTitle'))}
     {/snippet}
     {#each serverFields as spec (spec.key)}
       <ConfigField {spec} />
@@ -150,53 +179,37 @@
   </Card>
 
   {#if config.current.defaultLaunchType !== 'backend-services'}
-    <Card
-      title="User sign-in (standalone and EHR)"
-      subtitle="The client a user signs in with. Client authentication and aud variants are under Testing options."
-    >
+    <Card title={t('config.signIn')} subtitle={t('config.signInNote')}>
       {#snippet actions()}
-        {@render resetAll(
-          signInFields,
-          'Reset all user sign-in settings',
-          'Return every user sign-in setting edited here to the environment’s own value'
-        )}
+        {@render resetAll(signInFields, t('config.resetSignIn'), t('config.resetSignInTitle'))}
       {/snippet}
       {#each signInFields as spec (spec.key)}
         <ConfigField {spec} />
       {/each}
     </Card>
   {:else}
-    <Card
-      title="Backend Services"
-      subtitle="Client credentials with a signed JWT assertion, no user."
-    >
+    <Card title={t('config.backend')} subtitle={t('config.backendNote')}>
       {#snippet actions()}
-        {@render resetAll(
-          backendFields,
-          'Reset all Backend Services settings',
-          'Return every Backend Services setting edited here to the environment’s own value'
-        )}
+        {@render resetAll(backendFields, t('config.resetBackend'), t('config.resetBackendTitle'))}
       {/snippet}
       {#each backendFields as spec (spec.key)}
         <ConfigField {spec} />
       {/each}
       <p class="text-fg-muted mt-2 text-xs" data-testid="backend-key-status">
         {#if backendKey}
-          Signing key: {backendKey.alg}, {backendKey.source === 'generated'
-            ? 'generated'
-            : backendKey.source === 'imported'
-              ? 'imported'
-              : 'from the deployment'}
-          {formatAbsolute(new Date(backendKey.createdAt))}.
+          {t(KEY_SOURCES[backendKey.source], {
+            alg: backendKey.alg,
+            date: formatAbsolute(new Date(backendKey.createdAt))
+          })}
         {:else}
-          No signing key yet for this environment.
+          {t('config.noKey')}
         {/if}
-        <a class="underline" href="/launch">Manage it on the Launch page</a>.
+        <Message key="config.manageKey" links={{ launch: '/launch' }} />
       </p>
     </Card>
   {/if}
 
-  <Card title="Redirect URI" subtitle="Derived from the current origin; not configurable.">
+  <Card title={t('common.redirectUri')} subtitle={t('config.redirectNote')}>
     {#snippet actions()}
       <CopyButton value={config.redirectUri} />
     {/snippet}
@@ -204,27 +217,21 @@
       {config.redirectUri}
     </code>
     <p class="text-fg-muted mt-2 text-xs">
-      Register this exact string with your client. Callbacks to <code class="font-mono">/</code>,
-      <code class="font-mono">/index.html</code> or any path carrying
-      <code class="font-mono">code</code> are also handled.
+      <Message key="config.redirectHelp" />
     </p>
   </Card>
 
-  <Card
-    title="Swiss FRAME_ANCESTOR Setting"
-    subtitle="Configured at deployment time. Cannot be set in the UI."
-  >
+  <Card title={t('config.frames')} subtitle={t('config.framesNote')}>
     {#if config.frameAncestors === undefined}
       <p class="text-fg-muted text-sm">
-        Unknown: <code class="font-mono text-xs">/swiss-env.json</code> could not be fetched.
+        <Message key="config.framesUnknown" />
       </p>
     {:else if config.frameAncestors === null}
       <p class="text-sm">
-        This server sends no <code class="font-mono text-xs">frame-ancestors</code>, so any site may
-        show Swiss in a frame.
+        <Message key="config.framesNone" />
       </p>
       <p class="text-fg-muted mt-2 text-xs">
-        Expected from the development server. The container always sends one.
+        {t('config.framesDev')}
       </p>
     {:else}
       <div class="flex flex-wrap gap-1.5" data-testid="frame-ancestors">
@@ -236,28 +243,26 @@
       </div>
       <p class="text-fg-muted mt-2 text-xs">
         {#if config.frameAncestors.includes("'none'")}
-          No site may show Swiss in a frame, not even Swiss itself.
+          {t('config.framesNobody')}
         {:else if config.frameAncestors.every((s) => s === "'self'")}
-          Only Swiss itself. An EHR that embeds apps is refused; a launch in a new tab still works.
+          {t('config.framesSelf')}
         {:else}
-          Swiss itself{config.frameAncestors.includes("'self'") ? ' and' : ''} the sites listed may show
-          Swiss in a frame, as an EHR that embeds apps does.
+          {t(
+            config.frameAncestors.includes("'self'")
+              ? 'config.framesSelfAndListed'
+              : 'config.framesListed'
+          )}
         {/if}
       </p>
     {/if}
     <p class="text-fg-muted mt-2 text-xs">
-      To change it, see the
-      <a class="underline" href="/how-it-works#container">Container documentation</a>.
+      <Message key="config.framesHelp" links={{ docs: '/how-it-works#container' }} />
     </p>
   </Card>
 
-  <Card title="Testing options" subtitle="In-app only. Per-experiment, not per-deployment.">
+  <Card title={t('config.testing')} subtitle={t('config.testingNote')}>
     {#snippet actions()}
-      {@render resetAll(
-        testingFields,
-        'Reset all testing options',
-        'Return every testing option changed here to its default'
-      )}
+      {@render resetAll(testingFields, t('config.resetTesting'), t('config.resetTestingTitle'))}
     {/snippet}
     {#each testingFields as spec (spec.key)}
       <ConfigField {spec} />
@@ -265,10 +270,7 @@
   </Card>
 
   {#if config.warnings.length > 0}
-    <Card
-      title="Heads Up on your Setup"
-      subtitle="Swiss will still run, here's a couple things to keep in mind"
-    >
+    <Card title={t('config.warnings')} subtitle={t('config.warningsNote')}>
       <ul class="space-y-2">
         {#each config.warnings as issue, i (i)}
           <li class="text-warning text-xs">{issue.message}</li>
@@ -278,10 +280,7 @@
   {/if}
 
   {#if config.ignoredKeys.length > 0}
-    <Card
-      title="Ignored settings"
-      subtitle="Recognised and not used. Your .env does not need changing."
-    >
+    <Card title={t('config.ignored')} subtitle={t('config.ignoredNote')}>
       <ul class="space-y-2">
         {#each config.ignoredKeys as issue, i (i)}
           <li class="text-fg-muted text-xs">
@@ -294,11 +293,10 @@
 
   <ImportExportCard />
 
-  <Card title="Session fingerprint" subtitle="Identifies the auth-critical settings in effect.">
+  <Card title={t('config.fingerprint')} subtitle={t('config.fingerprintNote')}>
     <code class="text-fg-muted font-mono text-[11px] break-all">{config.fingerprint}</code>
     <p class="text-fg-muted mt-2 text-xs">
-      Stored with a session, so Swiss can warn when tokens were issued under different settings. The
-      client secret counts only as set or not set.
+      {t('config.fingerprintHelp')}
     </p>
   </Card>
 </div>

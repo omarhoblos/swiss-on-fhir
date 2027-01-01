@@ -15,6 +15,7 @@
 */
 
 import { coerceBoolean, coerceEnum, coerceScopes, coerceString, coerceUrl } from './coerce';
+import type { PlainMessageKey } from '#lib/i18n/types.ts';
 import type { AppConfig, Result } from './types';
 
 /**
@@ -33,11 +34,12 @@ export interface FieldSpec<K extends keyof AppConfig = keyof AppConfig> {
   key: K;
   /** The `.env` variable name, or `null` for in-app-only settings. */
   envKey: string | null;
-  label: string;
-  help: string;
+  /** The text is in the message catalog; these are its keys. */
+  label: PlainMessageKey;
+  help: PlainMessageKey;
   kind: FieldKind;
   /** Options, for `kind: 'enum'`. */
-  options?: { value: string; label: string; help?: string }[];
+  options?: { value: string; label: PlainMessageKey; help?: PlainMessageKey }[];
   /**
    * Changing this invalidates an existing session, because tokens minted
    * under the old value are no longer the thing being tested.
@@ -85,8 +87,8 @@ export const FIELDS: readonly FieldSpec[] = [
   {
     key: 'fhirBaseUrl',
     envKey: 'FHIRENDPOINT_URI',
-    label: 'FHIR base URL',
-    help: 'The FHIR server to query. Also sent as the SMART `aud` parameter on the authorize request.',
+    label: 'field.fhirBaseUrl.label',
+    help: 'field.fhirBaseUrl.help',
     kind: 'url',
     authCritical: false,
     emptyMeansUnset: true,
@@ -95,8 +97,8 @@ export const FIELDS: readonly FieldSpec[] = [
   {
     key: 'authIssuer',
     envKey: 'ISSUER_URI',
-    label: 'Authorization server (issuer)',
-    help: 'Base URL of the OAuth2/OIDC server. Discovery reads /.well-known/openid-configuration from here.',
+    label: 'field.authIssuer.label',
+    help: 'field.authIssuer.help',
     kind: 'url',
     authCritical: true,
     emptyMeansUnset: true,
@@ -105,8 +107,8 @@ export const FIELDS: readonly FieldSpec[] = [
   {
     key: 'clientId',
     envKey: 'CLIENT_ID',
-    label: 'Client ID',
-    help: 'Must match the client registered with your authorization server.',
+    label: 'field.clientId.label',
+    help: 'field.clientId.help',
     kind: 'text',
     authCritical: true,
     emptyMeansUnset: true,
@@ -115,8 +117,8 @@ export const FIELDS: readonly FieldSpec[] = [
   {
     key: 'clientSecret',
     envKey: 'CLIENT_SECRET',
-    label: 'Client secret',
-    help: 'Leave empty for a public client. Swiss always uses PKCE, so a browser app does not need a secret. A secret here is readable by anyone who opens devtools.',
+    label: 'field.clientSecret.label',
+    help: 'field.clientSecret.help',
     kind: 'secret',
     authCritical: true,
     // An empty secret means "public client", not "use the default".
@@ -126,8 +128,8 @@ export const FIELDS: readonly FieldSpec[] = [
   {
     key: 'scopes',
     envKey: 'SCOPES',
-    label: 'Requested scopes',
-    help: 'Space-delimited. SMART 1.0 (patient/*.read) and 2.0 (patient/*.rs) syntax are both accepted.',
+    label: 'field.scopes.label',
+    help: 'field.scopes.help',
     kind: 'scopes',
     authCritical: true,
     emptyMeansUnset: true,
@@ -136,25 +138,29 @@ export const FIELDS: readonly FieldSpec[] = [
   {
     key: 'clientAuthMethod',
     envKey: null,
-    label: 'Client authentication',
-    help: 'How to present credentials at the token endpoint. Auto-selected from the server’s advertised methods; override to test a specific one.',
+    label: 'field.clientAuthMethod.label',
+    help: 'field.clientAuthMethod.help',
     kind: 'enum',
     options: [
-      { value: 'none', label: 'Public (PKCE only)', help: 'Recommended for a browser app.' },
+      {
+        value: 'none',
+        label: 'field.clientAuthMethod.none.label',
+        help: 'field.clientAuthMethod.none.help'
+      },
       {
         value: 'basic',
-        label: 'HTTP Basic',
-        help: 'RFC 6749 preference for confidential clients.'
+        label: 'field.clientAuthMethod.basic.label',
+        help: 'field.clientAuthMethod.basic.help'
       },
       {
         value: 'body',
-        label: 'Request body',
-        help: 'client_secret as a form parameter, as Swiss 2.x did.'
+        label: 'field.clientAuthMethod.body.label',
+        help: 'field.clientAuthMethod.body.help'
       },
       {
         value: 'private_key_jwt',
-        label: 'Signed JWT (private_key_jwt)',
-        help: 'A client assertion signed with this environment’s Backend Services key, which SMART calls a confidential asymmetric client. No secret.'
+        label: 'field.clientAuthMethod.privateKeyJwt.label',
+        help: 'field.clientAuthMethod.privateKeyJwt.help'
       }
     ],
     authCritical: true,
@@ -164,17 +170,17 @@ export const FIELDS: readonly FieldSpec[] = [
   {
     key: 'audMode',
     envKey: null,
-    label: 'aud parameter',
-    help: 'SMART requires `aud` to match the FHIR base, but servers disagree about trailing slashes and some reject an aud they do not recognise.',
+    label: 'field.audMode.label',
+    help: 'field.audMode.help',
     kind: 'enum',
     options: [
-      { value: 'exact', label: 'Exactly as configured' },
-      { value: 'trailing-slash', label: 'With a trailing slash' },
-      { value: 'no-trailing-slash', label: 'Without a trailing slash' },
+      { value: 'exact', label: 'field.audMode.exact.label' },
+      { value: 'trailing-slash', label: 'field.audMode.trailingSlash.label' },
+      { value: 'no-trailing-slash', label: 'field.audMode.noTrailingSlash.label' },
       {
         value: 'omit',
-        label: 'Omit it entirely',
-        help: 'Non-conformant; useful to confirm your server requires it.'
+        label: 'field.audMode.omit.label',
+        help: 'field.audMode.omit.help'
       }
     ],
     authCritical: false,
@@ -184,13 +190,13 @@ export const FIELDS: readonly FieldSpec[] = [
   {
     key: 'scopeSyntax',
     envKey: null,
-    label: 'Scope syntax',
-    help: 'Which SMART scope syntax the picker offers. Auto follows the server’s advertised permission-v1/permission-v2 capability.',
+    label: 'field.scopeSyntax.label',
+    help: 'field.scopeSyntax.help',
     kind: 'enum',
     options: [
-      { value: 'auto', label: 'Auto (from capabilities)' },
-      { value: 'v1', label: 'SMART 1.0 (.read / .write)' },
-      { value: 'v2', label: 'SMART 2.0 (.rs / .cruds)' }
+      { value: 'auto', label: 'field.scopeSyntax.auto.label' },
+      { value: 'v1', label: 'field.scopeSyntax.v1.label' },
+      { value: 'v2', label: 'field.scopeSyntax.v2.label' }
     ],
     authCritical: false,
     emptyMeansUnset: true,
@@ -199,17 +205,21 @@ export const FIELDS: readonly FieldSpec[] = [
   {
     key: 'tokenStorage',
     envKey: null,
-    label: 'Token storage',
-    help: 'Session storage survives reloads and the OAuth redirect but disappears when the tab is closed. Local storage survives a browser restart, leaving tokens on disk.',
+    label: 'field.tokenStorage.label',
+    help: 'field.tokenStorage.help',
     kind: 'enum',
     options: [
-      { value: 'session', label: 'Session storage (recommended)' },
+      { value: 'session', label: 'field.tokenStorage.session.label' },
       {
         value: 'local',
-        label: 'Local storage',
-        help: 'Survives restarts; tokens persist on disk.'
+        label: 'field.tokenStorage.local.label',
+        help: 'field.tokenStorage.local.help'
       },
-      { value: 'memory', label: 'Memory only', help: 'Safest, but a reload loses the session.' }
+      {
+        value: 'memory',
+        label: 'field.tokenStorage.memory.label',
+        help: 'field.tokenStorage.memory.help'
+      }
     ],
     authCritical: false,
     emptyMeansUnset: true,
@@ -218,8 +228,8 @@ export const FIELDS: readonly FieldSpec[] = [
   {
     key: 'redactSecrets',
     envKey: null,
-    label: 'Redact secrets in logs',
-    help: 'Masks the client secret, code verifier, refresh token and Authorization headers in the exchange log and diagnostics exports, so a report is safe to paste into an issue.',
+    label: 'field.redactSecrets.label',
+    help: 'field.redactSecrets.help',
     kind: 'boolean',
     authCritical: false,
     emptyMeansUnset: true,
@@ -228,13 +238,13 @@ export const FIELDS: readonly FieldSpec[] = [
   {
     key: 'defaultLaunchType',
     envKey: null,
-    label: 'Default launch type',
-    help: 'Which launch the Launch page opens with for this environment, and which client settings show here. All three stay available on the Launch page.',
+    label: 'field.defaultLaunchType.label',
+    help: 'field.defaultLaunchType.help',
     kind: 'enum',
     options: [
-      { value: 'standalone', label: 'Standalone launch' },
-      { value: 'ehr', label: 'EHR launch' },
-      { value: 'backend-services', label: 'Backend services' }
+      { value: 'standalone', label: 'field.defaultLaunchType.standalone.label' },
+      { value: 'ehr', label: 'field.defaultLaunchType.ehr.label' },
+      { value: 'backend-services', label: 'field.defaultLaunchType.backendServices.label' }
     ],
     authCritical: false,
     emptyMeansUnset: true,
@@ -243,8 +253,8 @@ export const FIELDS: readonly FieldSpec[] = [
   {
     key: 'backendClientId',
     envKey: null,
-    label: 'Backend Services client ID',
-    help: 'The client registered for Backend Services, often a different one from the sign-in client. Leave empty to use the sign-in client ID.',
+    label: 'field.backendClientId.label',
+    help: 'field.backendClientId.help',
     kind: 'text',
     // Not auth-critical: changing it must not mark a standalone or EHR
     // session as issued under different settings.
@@ -255,8 +265,8 @@ export const FIELDS: readonly FieldSpec[] = [
   {
     key: 'backendScopes',
     envKey: null,
-    label: 'Backend Services scopes',
-    help: 'Space-delimited system scopes, such as system/Patient.rs. Leave empty to translate the sign-in scopes into system scopes.',
+    label: 'field.backendScopes.label',
+    help: 'field.backendScopes.help',
     kind: 'scopes',
     authCritical: false,
     emptyMeansUnset: false,

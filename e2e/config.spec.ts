@@ -146,14 +146,14 @@ test.describe('configuration', () => {
 
     await dropFile(page, 'staging.env', text);
     await expect(box).toHaveValue(text);
-    await expect(page.getByText('A single configuration with 1 setting(s)')).toBeVisible();
+    await expect(page.getByText('A single configuration with 1 setting')).toBeVisible();
     await expect(page.getByText(/FRAME_ANCESTORS is set when the container starts/)).toBeVisible();
     // A preview applies nothing.
     await expect(page.locator('#config-clientId')).toHaveValue(RUNTIME_CONFIG.clientId);
 
     await page.getByRole('button', { name: 'Apply to Default' }).click();
     await expect(page.locator('#config-clientId')).toHaveValue('dropped-client');
-    const result = page.getByRole('status').filter({ hasText: 'Applied 1 setting(s)' });
+    const result = page.getByRole('status').filter({ hasText: 'Applied 1 setting' });
     await expect(result).toHaveClass(/text-success/);
     await expect(box).toHaveValue('');
   });

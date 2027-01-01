@@ -15,6 +15,7 @@
 -->
 
 <script lang="ts">
+  import { t } from '#lib/i18n/i18n.svelte.ts';
   import { config } from '#lib/config/config.svelte.ts';
   import type { FieldSpec } from '#lib/config/fields.ts';
   import SourceBadge from './ui/SourceBadge.svelte';
@@ -36,28 +37,31 @@
 
   function commit(raw: unknown) {
     const result = config.setRaw(spec.key, raw);
-    failed = result.ok ? null : { message: result.error ?? 'Invalid value', value };
+    failed = result.ok ? null : { message: result.error ?? t('config.invalid'), value };
   }
+
+  const RESET_LABELS = {
+    runtime: 'config.resetToEnv',
+    environment: 'config.resetToDeployment',
+    default: 'config.resetToDefault'
+  } as const;
 
   const inputId = $derived(`config-${spec.key}`);
 </script>
 
 <div class="border-border/60 border-b py-3 last:border-b-0" data-config-field={spec.key}>
   <div class="flex flex-wrap items-baseline gap-2">
-    <label for={inputId} class="text-sm font-medium">{spec.label}</label>
+    <label for={inputId} class="text-sm font-medium">{t(spec.label)}</label>
     <SourceBadge {source} />
     <!-- Only Default reads .env, so only there does the variable name mean anything. -->
     {#if !spec.envKey}
-      <span class="text-fg-muted text-[10px] italic">in-app only</span>
+      <span class="text-fg-muted text-[10px] italic">{t('config.inAppOnly')}</span>
     {:else if config.activeEnvironment.origin === 'builtin'}
       <code class="text-fg-muted font-mono text-[10px]">{spec.envKey}</code>
     {/if}
     {#if spec.authCritical}
-      <span
-        class="text-fg-muted text-[10px]"
-        title="Changing this invalidates an existing session."
-      >
-        &middot; auth-critical
+      <span class="text-fg-muted text-[10px]" title={t('config.authCriticalHint')}>
+        {t('config.authCritical')}
       </span>
     {/if}
     {#if overridden}
@@ -69,9 +73,7 @@
           failed = null;
         }}
       >
-        Reset to {{ runtime: '.env value', environment: 'deployment value', default: 'default' }[
-          config.sourceOfBase(spec.key)
-        ]}
+        {t(RESET_LABELS[config.sourceOfBase(spec.key)])}
       </button>
     {/if}
   </div>
@@ -86,7 +88,7 @@
           onchange={(e) => commit(e.currentTarget.checked)}
           class="accent-primary h-4 w-4"
         />
-        <span class="text-fg-muted">{value ? 'Enabled' : 'Disabled'}</span>
+        <span class="text-fg-muted">{value ? t('config.enabled') : t('config.disabled')}</span>
       </label>
     {:else if spec.kind === 'enum'}
       <select
@@ -96,13 +98,12 @@
         class="border-border-control bg-bg w-full rounded-md border py-1.5 pr-7 pl-2 text-sm"
       >
         {#each spec.options ?? [] as opt (opt.value)}
-          <option value={opt.value}>{opt.label}</option>
+          <option value={opt.value}>{t(opt.label)}</option>
         {/each}
       </select>
-      {#if (spec.options ?? []).find((o) => o.value === String(value))?.help}
-        <p class="text-fg-muted mt-1 text-xs">
-          {(spec.options ?? []).find((o) => o.value === String(value))?.help}
-        </p>
+      {@const help = spec.options?.find((o) => o.value === String(value))?.help}
+      {#if help}
+        <p class="text-fg-muted mt-1 text-xs">{t(help)}</p>
       {/if}
     {:else if spec.kind === 'secret'}
       <div class="flex gap-2">
@@ -112,7 +113,7 @@
           value={String(value)}
           autocomplete="off"
           spellcheck="false"
-          placeholder="empty = public client (recommended)"
+          placeholder={t('config.secretPlaceholder')}
           onchange={(e) => commit(e.currentTarget.value)}
           class="border-border-control bg-bg w-full rounded-md border px-2 py-1.5 font-mono text-sm"
         />
@@ -121,7 +122,7 @@
           class="border-border-control text-fg-muted hover:text-fg shrink-0 rounded-md border px-2 text-xs"
           onclick={() => (revealSecret = !revealSecret)}
         >
-          {revealSecret ? 'Hide' : 'Reveal'}
+          {revealSecret ? t('common.hide') : t('common.reveal')}
         </button>
       </div>
       {#if value}
@@ -132,9 +133,9 @@
             onchange={(e) => config.setSecretPersistence(e.currentTarget.checked)}
             class="accent-primary h-3.5 w-3.5"
           />
-          Remember on this browser
+          {t('config.remember')}
           <span class="italic">
-            (otherwise the secret is kept only for this tab and cleared when it closes)
+            {t('config.rememberNote')}
           </span>
         </label>
       {/if}
@@ -162,5 +163,5 @@
   {#if error}
     <p class="text-error mt-1.5 text-xs">{error}</p>
   {/if}
-  <p class="text-fg-muted mt-1.5 text-xs">{spec.help}</p>
+  <p class="text-fg-muted mt-1.5 text-xs">{t(spec.help)}</p>
 </div>

@@ -19,6 +19,7 @@
   import { exchangeLog } from '#lib/http/log.svelte.ts';
   import { downloadText } from '#lib/download.ts';
   import { toCurl } from '#lib/http/exchange.ts';
+  import { t } from '#lib/i18n/i18n.svelte.ts';
   import CopyButton from './ui/CopyButton.svelte';
   import { canPersistLog } from '#lib/http/log-persist.ts';
   import {
@@ -29,6 +30,7 @@
     type StatusTone
   } from '#lib/http/log-filter.ts';
   import { SvelteSet } from 'svelte/reactivity';
+  import Message from '#lib/i18n/Message.svelte';
   import UrlLink from './UrlLink.svelte';
   import SessionStatus from './SessionStatus.svelte';
   import MenuButton from './ui/MenuButton.svelte';
@@ -118,7 +120,7 @@
 -->
 {#snippet actions(placement: 'up' | 'down')}
   <MenuButton
-    label="Download"
+    label={t('log.download')}
     {placement}
     items={[
       { label: 'JSON', onselect: () => download('json') },
@@ -131,13 +133,13 @@
     class="border-border-control text-fg-muted hover:text-fg rounded border px-2 py-0.5 text-[11px]"
     onclick={() => exchangeLog.clear()}
   >
-    Clear
+    {t('log.clear')}
   </button>
 {/snippet}
 
 <aside
   class="border-border bg-surface fixed inset-x-0 bottom-0 z-40 border-t"
-  aria-label="Exchange log"
+  aria-label={t('log.title')}
 >
   <div class="mx-auto max-w-6xl px-4">
     <!-- Three columns: the log's toggle, the session status in the middle of
@@ -151,7 +153,7 @@
         aria-expanded={open}
       >
         <span class="font-mono">{open ? '∨' : '∧'}</span>
-        <span class="font-medium">Exchange log</span>
+        <span class="font-medium">{t('log.title')}</span>
         <span class="border-border rounded border px-1.5 py-0.5 font-mono text-[10px]">
           {exchangeLog.count}
         </span>
@@ -159,7 +161,7 @@
           <span
             class="border-error/40 text-error rounded border px-1.5 py-0.5 font-mono text-[10px]"
           >
-            {failureCount} failed
+            {t('log.failed', { count: failureCount })}
           </span>
         {/if}
       </button>
@@ -185,7 +187,7 @@
       <div class="border-border/60 -mx-1 max-h-104 overflow-auto border-t px-1 py-3">
         {#if exchangeLog.count === 0}
           <p class="text-fg-muted py-4 text-center text-sm">
-            No requests yet. Run Diagnostics or send a FHIR query.
+            {t('log.empty')}
           </p>
         {:else}
           <div class="mb-3 flex flex-wrap items-center gap-2 sm:hidden">
@@ -193,38 +195,37 @@
           </div>
           <div class="mb-3 space-y-1">
             <p class="text-fg-muted text-[11px]">
-              Newest first. The latest {exchangeLog.maxEntries} are kept in each browser tab, and
-              {exchangeLog.maxEntriesTotal} across all of them.
+              {t('log.kept', {
+                perTab: exchangeLog.maxEntries,
+                total: exchangeLog.maxEntriesTotal
+              })}
               {#if exchangeLog.atCapacity}
-                <span class="text-warning">The oldest entries are being dropped.</span>
+                <span class="text-warning">{t('log.atCapacity')}</span>
               {/if}
             </p>
             <p class="text-fg-muted text-[11px]">
               {#if exchangeLog.persistError}
                 <span class="text-warning">
-                  Could not be saved ({exchangeLog.persistError}), so the log lasts for this page
-                  view only. Download it before reloading.
+                  {t('log.notSaved', { reason: exchangeLog.persistError })}
                 </span>
               {:else if canPersistLog()}
-                Survives a reload and the OAuth redirect. <strong>
-                  Only the redacted form is stored
-                </strong>; turning redaction off affects only this view and downloads.
+                <Message key="log.saved" />
               {:else}
-                This browser blocks storage here, so the log lasts for this page view only.
+                {t('log.storageBlocked')}
               {/if}
             </p>
             <label class="text-fg-muted flex cursor-pointer items-center gap-2 text-[11px]">
               <input type="checkbox" bind:checked={includeSecrets} class="accent-primary h-3 w-3" />
-              Include secrets in downloads
+              {t('log.includeSecrets')}
               {#if includeSecrets}
                 <span class="text-warning">
-                  &mdash; the file will contain live tokens in plaintext
+                  {t('log.includeSecretsWarning')}
                 </span>
               {/if}
             </label>
             {#if !config.current.redactSecrets}
               <p class="text-warning text-[11px]">
-                Redaction is off in Testing options, so this view shows unmasked credentials.
+                {t('log.redactionOff')}
               </p>
             {/if}
           </div>
@@ -232,13 +233,15 @@
           <div class="mb-3 space-y-2">
             <div class="flex flex-wrap items-center gap-1.5">
               <label class="text-fg-muted flex items-center gap-1.5 text-[11px]">
-                Environment
+                {t('log.environment')}
                 <select
                   bind:value={environmentFilter}
                   class="border-border-control bg-bg rounded border py-0.5 pr-6 pl-1.5 text-[11px]"
                 >
-                  <option value="active">Current ({config.activeEnvironment.name})</option>
-                  <option value="all">All environments</option>
+                  <option value="active">
+                    {t('log.environmentCurrent', { name: config.activeEnvironment.name })}
+                  </option>
+                  <option value="all">{t('log.environmentAll')}</option>
                   {#each config.environments.filter((e) => e.id !== config.activeEnvironmentId) as env (env.id)}
                     <option value={env.id}>{env.name}</option>
                   {/each}
@@ -248,13 +251,15 @@
             <input
               type="search"
               bind:value={query}
-              aria-label="Search the exchange log"
-              placeholder="Search by URL, method, status or what made the request"
+              aria-label={t('log.search')}
+              placeholder={t('log.searchPlaceholder')}
               autocomplete="off"
               class="bg-bg border-border-control w-full rounded border px-2 py-1 text-xs"
             />
             <div class="flex flex-wrap items-center gap-1.5">
-              <span class="text-fg-muted text-[11px]" id="exchange-log-statuses">Show:</span>
+              <span class="text-fg-muted text-[11px]" id="exchange-log-statuses">
+                {t('log.show')}
+              </span>
               <div
                 class="flex flex-wrap items-center gap-1.5"
                 role="group"
@@ -265,9 +270,7 @@
                   <button
                     type="button"
                     aria-pressed={shown}
-                    title={shown
-                      ? `Hide ${status.label} responses`
-                      : `Show ${status.label} responses`}
+                    title={t(shown ? 'log.hideStatus' : 'log.showStatus', { status: status.label })}
                     onclick={() => toggleStatus(status.label)}
                     class="rounded border px-1.5 py-0.5 font-mono text-[10px] transition-opacity
                       {statusClass(status.label)}
@@ -279,14 +282,14 @@
               </div>
               {#if filtering}
                 <span class="text-fg-muted ml-auto text-[11px]">
-                  Showing {visibleEntries.length} of {entries.length}
+                  {t('log.showing', { shown: visibleEntries.length, total: entries.length })}
                 </span>
                 <button
                   type="button"
                   class="text-primary text-[11px] hover:underline"
                   onclick={showAll}
                 >
-                  Show all
+                  {t('log.showAll')}
                 </button>
               {/if}
             </div>
@@ -294,7 +297,7 @@
 
           {#if visibleEntries.length === 0}
             <p class="text-fg-muted py-4 text-center text-xs">
-              No requests match the search or the statuses shown.
+              {t('log.noMatches')}
             </p>
           {/if}
 
@@ -322,20 +325,28 @@
                   </span>
                 {/if}
                 <span class="text-fg-muted shrink-0">{entry.durationMs}ms</span>
-                <CopyButton value={() => toCurl(entry, config.origin ?? '')} label="Copy as curl" />
+                <CopyButton
+                  value={() => toCurl(entry, config.origin ?? '')}
+                  label={t('log.copyCurl')}
+                />
               </summary>
 
               <div class="space-y-2 px-1 pb-3 pl-4 text-[11px]">
                 <p class="text-fg-muted">{entry.label}</p>
 
                 {#if entry.redactions.length > 0}
-                  <p class="text-warning">Redacted: {entry.redactions.join(', ')}</p>
+                  <p class="text-warning">
+                    {t('log.redacted', { names: entry.redactions.join(', ') })}
+                  </p>
                 {/if}
 
                 {#if entry.diagnosis}
                   <div>
                     <p class="font-medium">
-                      Likely cause: {entry.diagnosis.likelyCause} ({entry.diagnosis.confidence})
+                      {t('log.likelyCause', {
+                        cause: entry.diagnosis.likelyCause,
+                        confidence: entry.diagnosis.confidence
+                      })}
                     </p>
                     <ul class="text-fg-muted mt-0.5 list-outside list-disc space-y-0.5 pl-4">
                       {#each entry.diagnosis.evidence as evidence, i (i)}
@@ -346,18 +357,18 @@
                 {/if}
 
                 <div>
-                  <p class="text-fg-muted">Request headers</p>
+                  <p class="text-fg-muted">{t('log.requestHeaders')}</p>
                   <pre
                     class="bg-bg border-border mt-0.5 overflow-auto rounded border p-2 font-mono">{Object.entries(
                       entry.request.headers
                     )
                       .map(([k, v]) => `${k}: ${v}`)
-                      .join('\n') || '(none)'}</pre>
+                      .join('\n') || t('log.none')}</pre>
                 </div>
 
                 {#if entry.request.body}
                   <div>
-                    <p class="text-fg-muted">Request body</p>
+                    <p class="text-fg-muted">{t('log.requestBody')}</p>
                     <pre
                       class="bg-bg border-border mt-0.5 max-h-40 overflow-auto rounded border p-2 font-mono whitespace-pre-wrap">{entry
                         .request.body}</pre>
@@ -366,7 +377,7 @@
 
                 {#if entry.response?.body}
                   <div>
-                    <p class="text-fg-muted">Response body</p>
+                    <p class="text-fg-muted">{t('log.responseBody')}</p>
                     <pre
                       class="bg-bg border-border mt-0.5 max-h-60 overflow-auto rounded border p-2 font-mono whitespace-pre-wrap">{entry
                         .response.body}</pre>

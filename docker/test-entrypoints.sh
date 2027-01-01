@@ -229,7 +229,9 @@ expect_refused 'a file that is not a JSON object is refused' 'does not hold a JS
 echo "whole container"
 
 # serve <name> [docker run options...]: starts the image detached and waits
-# until nginx answers. Sets OUT to what /swiss-environments.json returned.
+# until nginx answers. Sets OUT to what $ASK, by default
+# /swiss-environments.json, returned.
+ASK=/swiss-environments.json
 serve() {
   name=$1
   shift
@@ -240,7 +242,7 @@ serve() {
     sleep 1
   done
   set +e
-  OUT=$(docker exec "$name" wget -S -O - http://127.0.0.1:8080/swiss-environments.json 2>&1)
+  OUT=$(docker exec "$name" wget -S -O - "http://127.0.0.1:8080$ASK" 2>&1)
   set -e
   docker rm -f "$name" >/dev/null 2>&1 || true
 }
@@ -260,6 +262,28 @@ if printf '%s' "$OUT" | grep -q '404' && ! printf '%s' "$OUT" | grep -qi '<html'
 else
   bad 'without one, nginx answers 404 rather than the app shell'
 fi
+
+mkdir -p "$WORK/locales"
+printf '{"nav.config":"Mounted"}\n' > "$WORK/locales/fr.json"
+LOCALES=/usr/share/nginx/html/locales
+ASK=/locales/fr.json
+serve "swiss_locales_test_$$" -v "$WORK/locales:$LOCALES:ro"
+if printf '%s' "$OUT" | grep -q 'Mounted' &&
+  printf '%s' "$OUT" | grep -qi 'Content-Type: application/json' &&
+  printf '%s' "$OUT" | grep -qi 'Cache-Control: no-store'; then
+  ok 'nginx serves mounted translations as JSON, uncached'
+else
+  bad 'nginx serves mounted translations as JSON, uncached'
+fi
+
+ASK=/locales/en.json
+serve "swiss_no_locale_test_$$" -v "$WORK/locales:$LOCALES:ro"
+if printf '%s' "$OUT" | grep -q '404' && ! printf '%s' "$OUT" | grep -qi '<html'; then
+  ok 'a language with no file is a 404 rather than the app shell'
+else
+  bad 'a language with no file is a 404 rather than the app shell'
+fi
+ASK=/swiss-environments.json
 
 # The real entrypoint, so this covers the wiring: a refusal in a hook must
 # stop nginx from starting at all. Detached and polled, because if it did

@@ -16,6 +16,7 @@
 
 <script lang="ts">
   import { ALL_CHECKS } from '#lib/diagnostics/checks/index.ts';
+  import { t } from '#lib/i18n/i18n.svelte.ts';
   import { GROUP_LABELS } from '#lib/diagnostics/groups.ts';
   import type { CheckGroup } from '#lib/diagnostics/types.ts';
 
@@ -50,31 +51,35 @@
 
   const isManual = (id: string) => id.startsWith('manual.');
   const automatic = ALL_CHECKS.filter((check) => !isManual(check.id));
-  const stages = [
-    ...[...new Set(automatic.map((check) => check.group))].map((group) => ({
-      key: group as CheckGroup | 'manual',
-      title: SHORT_TITLE[group] ?? GROUP_LABELS[group].title,
-      count: automatic.filter((check) => check.group === group).length
-    })),
-    {
-      key: 'manual' as const,
-      title: 'Manual',
-      count: ALL_CHECKS.filter((check) => isManual(check.id)).length
-    }
-  ].filter((stage) => stage.count > 0);
+  const stages = $derived(
+    [
+      ...[...new Set(automatic.map((check) => check.group))].map((group) => ({
+        key: group as CheckGroup | 'manual',
+        title: SHORT_TITLE[group] ?? t(GROUP_LABELS[group].title),
+        count: automatic.filter((check) => check.group === group).length
+      })),
+      {
+        key: 'manual' as const,
+        title: 'Manual',
+        count: ALL_CHECKS.filter((check) => isManual(check.id)).length
+      }
+    ].filter((stage) => stage.count > 0)
+  );
 
   const example = ALL_CHECKS.find((check) => check.dependsOn?.length);
 
   const WIDTH = 940;
   const GAP = 22;
-  const boxWidth = (WIDTH - 32 - GAP * (stages.length - 1)) / stages.length;
+  const boxWidth = $derived((WIDTH - 32 - GAP * (stages.length - 1)) / stages.length);
   const x = (i: number) => 16 + i * (boxWidth + GAP);
 
-  const label = `Diagnostics runs its checks in a fixed order: ${stages
-    .map((stage) => stage.title)
-    .join(', then ')}. A check that depends on another is skipped, by name, when that one fails${
-    example ? `, for example ${example.id} needs ${example.dependsOn![0]}` : ''
-  }.`;
+  const label = $derived(
+    `Diagnostics runs its checks in a fixed order: ${stages
+      .map((stage) => stage.title)
+      .join(', then ')}. A check that depends on another is skipped, by name, when that one fails${
+      example ? `, for example ${example.id} needs ${example.dependsOn![0]}` : ''
+    }.`
+  );
 </script>
 
 <svg

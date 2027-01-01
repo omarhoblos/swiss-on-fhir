@@ -25,15 +25,31 @@
    * to the button; Tab or a click anywhere else just closes. `placement`
    * opens the menu above the button, for one that sits at the bottom of the
    * screen, or below it.
+   *
+   * Items that set `checked` are choices rather than actions: a radio group
+   * with a tick by the current one, which is where focus starts.
    */
+  interface Item {
+    label: string;
+    onselect: () => void;
+    checked?: boolean;
+    /** Muted text after the label. */
+    note?: string;
+    /** The language of the label, when it is not the page's. */
+    lang?: string;
+  }
+
   let {
     label,
+    name,
     items,
     placement = 'down',
     class: klass = ''
   }: {
     label: string;
-    items: readonly { label: string; onselect: () => void }[];
+    /** The accessible name, when the label alone does not say enough. */
+    name?: string;
+    items: readonly Item[];
     placement?: 'up' | 'down';
     /** Classes for the button itself. */
     class?: string;
@@ -56,7 +72,7 @@
     if (returnFocus) button?.focus();
   }
 
-  function choose(item: { onselect: () => void }) {
+  function choose(item: Item) {
     close(true);
     item.onselect();
   }
@@ -103,7 +119,17 @@
     aria-haspopup="menu"
     aria-expanded={open}
     aria-controls="{uid}-menu"
-    onclick={() => (open ? close(false) : show(0))}
+    aria-label={name}
+    title={name}
+    onclick={() =>
+      open
+        ? close(false)
+        : show(
+            Math.max(
+              0,
+              items.findIndex((item) => item.checked)
+            )
+          )}
     onkeydown={onButtonKey}
     class="flex items-center gap-1 {klass}"
   >
@@ -114,7 +140,7 @@
     <ul
       id="{uid}-menu"
       role="menu"
-      aria-label={label}
+      aria-label={name ?? label}
       tabindex="-1"
       onkeydown={onMenuKey}
       class="bg-surface border-border absolute right-0 z-50 min-w-28 rounded-md border py-1 shadow-lg
@@ -125,12 +151,17 @@
           <button
             bind:this={itemButtons[i]}
             type="button"
-            role="menuitem"
+            role={item.checked === undefined ? 'menuitem' : 'menuitemradio'}
+            aria-checked={item.checked}
             tabindex="-1"
             onclick={() => choose(item)}
-            class="hover:bg-surface-2 focus:bg-surface-2 block w-full px-3 py-1.5 text-left text-xs"
+            class="hover:bg-surface-2 focus:bg-surface-2 block w-full px-3 py-1.5 text-left text-xs whitespace-nowrap"
           >
-            {item.label}
+            {#if item.checked !== undefined}
+              <span class="inline-block w-4" aria-hidden="true">{item.checked ? '✓' : ''}</span>
+            {/if}
+            <span lang={item.lang}>{item.label}</span>
+            {#if item.note}<span class="text-fg-muted ml-1">({item.note})</span>{/if}
           </button>
         </li>
       {/each}

@@ -15,6 +15,7 @@
 -->
 
 <script lang="ts">
+  import { t } from '#lib/i18n/i18n.svelte.ts';
   import { config } from '#lib/config/config.svelte.ts';
   import { requestTabs, type RequestTab } from '#lib/fhir/request-tabs.svelte.ts';
   import { MAX_REQUEST_TABS, MAX_TAB_NAME_LENGTH } from '#lib/fhir/request-tabs.ts';
@@ -157,7 +158,7 @@
 <div class="border-border flex items-end gap-2 border-b">
   <div
     role="tablist"
-    aria-label="Requests"
+    aria-label={t('requestTabs.label')}
     class="-mb-px flex min-w-0 flex-1 overflow-x-auto"
     data-testid="request-tabs"
   >
@@ -173,7 +174,7 @@
             bind:value={draftName}
             maxlength={MAX_TAB_NAME_LENGTH}
             placeholder={tab.title}
-            aria-label="Name this tab"
+            aria-label={t('requestTabs.rename')}
             spellcheck="false"
             autocomplete="off"
             onkeydown={onNameKey}
@@ -189,7 +190,7 @@
           aria-selected={selected}
           aria-controls={panelId}
           tabindex={selected ? 0 : -1}
-          title="{tab.title}. Move: drag or Shift+arrow. Rename: double-click or F2. Close: Delete or middle-click."
+          title={t('requestTabs.hint', { title: tab.title })}
           draggable="true"
           use:remember={tab.id}
           ondragstart={(event) => onDragStart(event, tab)}
@@ -223,7 +224,7 @@
           </span>
           {#if tab.loading}
             <span class="bg-primary mt-1 h-1.5 w-1.5 shrink-0 animate-pulse rounded-full"></span>
-            <span class="sr-only">(sending)</span>
+            <span class="sr-only">{t('requestTabs.sending')}</span>
           {/if}
           <!-- A pointer shortcut only: from the keyboard, Delete closes the
                focused tab, and a button inside a tab is not allowed. -->
@@ -248,10 +249,10 @@
     <button
       type="button"
       disabled
-      title="Max {MAX_REQUEST_TABS} tabs. Close one to open another."
+      title={t('requestTabs.full', { max: MAX_REQUEST_TABS })}
       class="{NEW_TAB_CLASS} opacity-50"
     >
-      + New tab
+      {t('requestTabs.new')}
     </button>
   {:else if config.environments.length === 1}
     <button
@@ -262,11 +263,11 @@
         focusTab(requestTabs.selected?.id);
       }}
     >
-      + New tab
+      {t('requestTabs.new')}
     </button>
   {:else}
     <MenuButton
-      label="+ New tab"
+      label={t('requestTabs.new')}
       items={config.environments.map((env) => ({
         label: env.name,
         onselect: () => {

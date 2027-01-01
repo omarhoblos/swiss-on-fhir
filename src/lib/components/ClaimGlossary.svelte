@@ -15,7 +15,9 @@
 -->
 
 <script lang="ts">
+  import { t } from '#lib/i18n/i18n.svelte.ts';
   import { tick } from 'svelte';
+  import type { PlainMessageKey } from '#lib/i18n/types.ts';
   import {
     CUSTOM_CLAIM_MESSAGE,
     claimGroups,
@@ -49,11 +51,14 @@
   let heading = $state<HTMLHeadingElement>();
   let query = $state('');
 
-  const KIND_LABEL: Record<ClaimKind, string> = { claim: 'Claim', header: 'Header parameter' };
+  const KIND_LABEL = {
+    claim: 'glossary.claim',
+    header: 'glossary.headerParameter'
+  } as const satisfies Record<ClaimKind, PlainMessageKey>;
   // Header first, as in the token panels, which show a token's header above its claims.
   const sections = (['header', 'claim'] as const).map((kind) => ({
     kind,
-    title: kind === 'claim' ? 'Claims' : 'Header parameters',
+    title: kind === 'claim' ? ('tokens.claims' as const) : ('glossary.headerParameters' as const),
     groups: claimGroups(kind)
   }));
 
@@ -130,14 +135,13 @@
           tabindex="-1"
           class="font-semibold break-all outline-none {selected ? 'text-json-key font-mono' : ''}"
         >
-          {entry?.name ?? 'Glossary'}
+          {entry?.name ?? t('glossary.title')}
         </h2>
         {#if entry}
-          <p class="text-fg-muted mt-0.5 text-xs">{KIND_LABEL[entry.kind]}</p>
+          <p class="text-fg-muted mt-0.5 text-xs">{t(KIND_LABEL[entry.kind])}</p>
         {:else}
           <p class="text-fg-muted mt-0.5 text-xs">
-            What the claims and header parameters in a token mean, from the specifications that
-            define them.
+            {t('glossary.intro')}
           </p>
         {/if}
       </div>
@@ -146,7 +150,7 @@
         class="border-border-control text-fg-muted hover:text-fg shrink-0 rounded border px-2 py-1 text-xs"
         onclick={() => dialog?.close()}
       >
-        Close
+        {t('common.close')}
       </button>
     </header>
 
@@ -172,7 +176,7 @@
         {:else}
           <p class="text-sm">{selected.text}</p>
           <p class="text-fg-muted text-xs">
-            Its meaning is whatever your server gives it; check your server's documentation.
+            {t('glossary.custom')}
           </p>
         {/if}
       </section>
@@ -180,14 +184,14 @@
 
     <div class="border-border shrink-0 border-b px-4 py-3">
       <label for="claim-glossary-search" class="text-fg-muted text-xs font-medium">
-        Search claims and header parameters
+        {t('glossary.search')}
       </label>
       <input
         id="claim-glossary-search"
         bind:this={search}
         bind:value={query}
         type="search"
-        placeholder="Search by name or meaning"
+        placeholder={t('glossary.searchPlaceholder')}
         autocomplete="off"
         class="bg-bg border-border-control mt-1 w-full rounded border px-2 py-1.5 text-sm"
       />
@@ -195,19 +199,19 @@
 
     <section
       bind:this={list}
-      aria-label="Claims and header parameters"
+      aria-label={t('glossary.list')}
       class="min-h-0 space-y-3 overflow-y-auto overscroll-contain px-4 py-3"
       data-glossary-list
     >
       {#if visibleSections.length === 0}
         <div class="text-fg-muted space-y-1 text-sm">
-          <p>No pre-defined claims or header parameters match &ldquo;{query.trim()}&rdquo;.</p>
-          <p class="text-xs">Anything that isn't listed here is shown as: {CUSTOM_CLAIM_MESSAGE}</p>
+          <p>{t('glossary.noMatch', { query: query.trim() })}</p>
+          <p class="text-xs">{t('glossary.notListed', { text: CUSTOM_CLAIM_MESSAGE })}</p>
         </div>
       {:else}
         {#each visibleSections as section (section.kind)}
           <div class="space-y-3" data-kind={section.kind}>
-            <h3 class="border-border border-b pb-1 text-sm font-semibold">{section.title}</h3>
+            <h3 class="border-border border-b pb-1 text-sm font-semibold">{t(section.title)}</h3>
             {#each section.groups as group (group.spec)}
               <div>
                 <h4 class="text-fg-muted text-xs font-medium">{group.spec}</h4>

@@ -18,6 +18,7 @@
   import { onMount } from 'svelte';
   import { version } from '$app/env';
   import { ALL_CHECKS } from '#lib/diagnostics/checks/index.ts';
+  import { t } from '#lib/i18n/i18n.svelte.ts';
   import { GROUP_LABELS } from '#lib/diagnostics/groups.ts';
   import { findText, paintHighlight, SEARCH_HIGHLIGHT } from '#lib/highlight.ts';
   import Figure from '#lib/components/how-it-works/Figure.svelte';
@@ -254,6 +255,11 @@
       dir: 'lib/fhir/',
       owns: 'The FHIR console: request tabs, URLs, paging, OperationOutcome, 401/403 hints, known headers, XML.',
       start: ['client.ts', 'url.ts', 'operation-outcome.ts']
+    },
+    {
+      dir: 'lib/i18n/',
+      owns: 'Interface language: the English messages, reading served translations, the saved choice and t().',
+      start: ['messages/en.ts', 'catalog.ts', 'i18n.svelte.ts']
     },
     {
       dir: 'lib/components/',
@@ -1135,10 +1141,10 @@
         {#each checkGroups as group (group.group)}
           <div class="{card} min-w-0 p-3">
             <h3 class="flex items-baseline justify-between gap-2 text-sm font-semibold">
-              {group.title}
+              {t(group.title)}
               <span class="text-fg-muted font-mono text-xs font-normal">{group.checks.length}</span>
             </h3>
-            <p class="text-fg-muted mt-0.5 mb-2 text-xs">{group.blurb}</p>
+            <p class="text-fg-muted mt-0.5 mb-2 text-xs">{t(group.blurb)}</p>
             <ul class="space-y-1.5">
               {#each group.checks as check (check.id)}
                 <li class="text-xs">
@@ -1270,9 +1276,24 @@
             </li>
           </ul>
         </li>
+        <li>
+          <strong>Translations:</strong>
+          <ul>
+            <li>
+              One file per language at <code>/locales/</code>, such as <code>fr.json</code>;
+              <code>en.json</code> rewords the built-in English
+            </li>
+            <li>
+              To use your own, mount a folder at <code>/usr/share/nginx/html/locales</code>; an edit
+              shows on the next refresh
+            </li>
+            <li>A missing file or message shows in English; the Config screen lists wrong ones</li>
+          </ul>
+        </li>
       </ul>
       {@render files([
         'Dockerfile',
+        'static/locales/',
         'docker/nginx.conf',
         'docker/docker-entrypoint.d/',
         'environments/deployment.ts',
@@ -1426,6 +1447,12 @@ npm run dev</code
           <strong>UI text:</strong> use the user's words, say what a button does, and make errors say
           what went wrong and how to fix it
         </li>
+        <li>
+          <strong>Languages:</strong> interface text comes from <code>i18n/messages/en.ts</code>,
+          never from the markup; translations are served files in <code>static/locales/</code>.
+          Server responses, findings (check results, sign-in messages, 401/403 hints, setting
+          warnings), glossary definitions, reports and this page stay in English.
+        </li>
       </ul>
     </section>
 
@@ -1559,8 +1586,9 @@ npm run dev</code
               <code>config/defaults.ts</code>.
             </li>
             <li>
-              Row in <code>FIELDS</code> (<code>config/fields.ts</code>): <code>label</code>,
-              <code>help</code>, <code>kind</code>, <code>parse</code>, <code>authCritical</code>,
+              Row in <code>FIELDS</code> (<code>config/fields.ts</code>): <code>label</code> and
+              <code>help</code>
+              (message keys), <code>kind</code>, <code>parse</code>, <code>authCritical</code>,
               <code>emptyMeansUnset</code>.
             </li>
             <li>
@@ -1600,10 +1628,34 @@ npm run dev</code
             <li>
               Create <code>src/routes/&lt;name&gt;/+page.svelte</code>; add it to <code>items</code>
               in
-              <code>components/Nav.svelte</code>.
+              <code>components/Nav.svelte</code>, its label to <code>i18n/messages/en.ts</code>.
             </li>
             <li>The layout supplies nav, exchange log drawer, session status and clock.</li>
             <li>Add it to <code>e2e/responsive.spec.ts</code> (no sideways scroll at 402px).</li>
+          </ol>
+        </div>
+        <div class="{card} p-4">
+          <h3 class="text-sm font-semibold">Add or translate text</h3>
+          <ol class="steps">
+            <li>
+              Add a key to <code>i18n/messages/en.ts</code>: one whole sentence, values as
+              <code>&#123;name&#125;</code>.
+            </li>
+            <li>
+              Call <code>t('key', &#123; name &#125;)</code> in the markup or a
+              <code>$derived</code>, so it follows a language switch. A sentence holding code or a
+              link:
+              <code>&lt;Message key="…" /&gt;</code>.
+            </li>
+            <li>
+              Translate it in <code>static/locales/fr.json</code> under the same key, then refresh: no
+              build. A missing message shows in English.
+            </li>
+            <li>
+              Pick Pseudo in the language menu (<code>npm run dev</code> only) to see it change, and that
+              longer text still fits.
+            </li>
+            <li>At 90% translated, browsers that prefer the language get it without picking it.</li>
           </ol>
         </div>
         <div class="{card} p-4">

@@ -14,6 +14,8 @@
  limitations under the License.
 */
 
+import type { PlainMessageKey } from '#lib/i18n/types.ts';
+
 /**
  * The request headers the FHIR console knows about, and what their values
  * look like.
@@ -31,7 +33,7 @@
 
 export interface Suggestion {
   value: string;
-  description?: string;
+  description?: PlainMessageKey;
 }
 
 /**
@@ -47,7 +49,7 @@ export type HeaderKind = 'text' | 'authorization' | 'http-date' | 'etag' | 'requ
 
 export interface KnownHeader {
   name: string;
-  description: string;
+  description: PlainMessageKey;
   kind: HeaderKind;
   suggestions?: Suggestion[];
   placeholder?: string;
@@ -56,95 +58,95 @@ export interface KnownHeader {
 export const KNOWN_HEADERS: readonly KnownHeader[] = [
   {
     name: 'Accept',
-    description: 'The formats you will take the response in.',
+    description: 'header.accept',
     kind: 'text',
     suggestions: [
-      { value: 'application/fhir+json', description: 'FHIR JSON' },
-      { value: 'application/fhir+xml', description: 'FHIR XML' },
+      { value: 'application/fhir+json', description: 'header.valueFhirJson' },
+      { value: 'application/fhir+xml', description: 'header.valueFhirXml' },
       {
         value: 'application/fhir+json; fhirVersion=4.0',
-        description: 'FHIR JSON, asking for a specific FHIR version'
+        description: 'header.valueFhirVersion'
       },
-      { value: 'application/json', description: 'Plain JSON' }
+      { value: 'application/json', description: 'header.valueJson' }
     ]
   },
   {
     name: 'Accept-Language',
-    description: 'The languages you prefer for human-readable text.',
+    description: 'header.acceptLanguage',
     kind: 'text',
     placeholder: 'en-US, en;q=0.8'
   },
   {
     name: 'Authorization',
-    description: 'Credentials for the server. Replaces the session’s bearer token on this request.',
+    description: 'header.authorization',
     kind: 'authorization'
   },
   {
     name: 'Cache-Control',
-    description: 'Asks caches between you and the server not to answer from a stored copy.',
+    description: 'header.cacheControl',
     kind: 'text',
     suggestions: [
-      { value: 'no-cache', description: 'Revalidate with the server before using a stored copy' },
-      { value: 'no-store', description: 'Do not store the request or the response' }
+      { value: 'no-cache', description: 'header.noCache' },
+      { value: 'no-store', description: 'header.noStore' }
     ]
   },
   {
     name: 'Content-Type',
-    description: 'The format of the request body.',
+    description: 'header.contentType',
     kind: 'text',
     suggestions: [
-      { value: 'application/fhir+json', description: 'FHIR JSON' },
-      { value: 'application/fhir+xml', description: 'FHIR XML' },
-      { value: 'application/json-patch+json', description: 'JSON Patch, for PATCH' }
+      { value: 'application/fhir+json', description: 'header.valueFhirJson' },
+      { value: 'application/fhir+xml', description: 'header.valueFhirXml' },
+      { value: 'application/json-patch+json', description: 'header.valueJsonPatch' }
     ]
   },
   {
     name: 'If-Match',
-    description: 'Only update or delete if the resource is still at this version.',
+    description: 'header.ifMatch',
     kind: 'etag',
     placeholder: 'W/"3"'
   },
   {
     name: 'If-Modified-Since',
-    description: 'Only return the resource if it changed after this time.',
+    description: 'header.ifModifiedSince',
     kind: 'http-date',
     placeholder: 'Fri, 09 Oct 2026 16:30:00 GMT'
   },
   {
     name: 'If-None-Exist',
-    description: 'Conditional create: only create if this search finds nothing.',
+    description: 'header.ifNoneExist',
     kind: 'text',
     placeholder: 'identifier=http://example.org|123'
   },
   {
     name: 'If-None-Match',
-    description: 'Only return the resource if its version differs; * makes a PUT create-only.',
+    description: 'header.ifNoneMatch',
     kind: 'etag',
     placeholder: 'W/"3"',
-    suggestions: [{ value: '*', description: 'Any version: the request fails if it exists' }]
+    suggestions: [{ value: '*', description: 'header.valueAny' }]
   },
   {
     name: 'Prefer',
-    description: 'How you would like the server to respond or to handle the request.',
+    description: 'header.prefer',
     kind: 'text',
     suggestions: [
-      { value: 'return=minimal', description: 'No body after a create or update' },
+      { value: 'return=minimal', description: 'header.returnMinimal' },
       {
         value: 'return=representation',
-        description: 'The stored resource after a create or update'
+        description: 'header.returnRepresentation'
       },
       {
         value: 'return=OperationOutcome',
-        description: 'An OperationOutcome after a create or update'
+        description: 'header.returnOperationOutcome'
       },
-      { value: 'handling=strict', description: 'Reject unknown or unsupported search parameters' },
-      { value: 'handling=lenient', description: 'Ignore unknown or unsupported search parameters' },
-      { value: 'respond-async', description: 'Asynchronous request pattern, as bulk export uses' }
+      { value: 'handling=strict', description: 'header.handlingStrict' },
+      { value: 'handling=lenient', description: 'header.handlingLenient' },
+      { value: 'respond-async', description: 'header.respondAsync' }
     ]
   },
   {
     name: 'X-Request-Id',
-    description: 'An identifier for this request, to find it in the server’s logs.',
+    description: 'header.xRequestId',
     kind: 'request-id'
   }
 ];

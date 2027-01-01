@@ -15,6 +15,7 @@
 -->
 
 <script lang="ts">
+  import { t } from '#lib/i18n/i18n.svelte.ts';
   import XmlTree from './XmlTree.svelte';
   import { copyToClipboard } from '#lib/clipboard.ts';
   import { childPath, ROOT_PATH, type JsonSearch } from '#lib/fhir/search.ts';
@@ -105,11 +106,11 @@
         role="button"
         tabindex="-1"
         class="text-fg-muted hover:text-fg ml-auto hidden shrink-0 px-1 group-hover:inline"
-        title="Copy this element"
+        title={t('tree.copyElement')}
         onclick={copySubtree}
         onkeydown={(e) => e.key === 'Enter' && copySubtree(e as unknown as MouseEvent)}
       >
-        {copied ? 'copied' : 'copy'}
+        {t(copied ? 'tree.copied' : 'tree.copy')}
       </span>
     </button>
 

@@ -15,6 +15,8 @@
 -->
 
 <script lang="ts">
+  import { t } from '#lib/i18n/i18n.svelte.ts';
+  import Message from '#lib/i18n/Message.svelte';
   import { onDestroy, onMount, untrack } from 'svelte';
   import { page } from '$app/state';
   import { httpUrl, originOf } from '#lib/url.ts';
@@ -26,6 +28,7 @@
   import { canUseS256 } from '#lib/oidc/pkce.ts';
   import { coerceUrl } from '#lib/config/coerce.ts';
   import { switchEnvironment } from '#lib/environments/switch.ts';
+  import type { PlainMessageKey } from '#lib/i18n/types.ts';
   import type { LaunchType } from '#lib/environments/types.ts';
   import Alert from '#lib/components/ui/Alert.svelte';
   import Card from '#lib/components/ui/Card.svelte';
@@ -38,11 +41,19 @@
   const toMode = (launchType: LaunchType): Mode =>
     launchType === 'backend-services' ? 'backend' : launchType;
   const toLaunchType = (m: Mode): LaunchType => (m === 'backend' ? 'backend-services' : m);
-  const MODE_LABELS: Record<Mode, string> = {
-    standalone: 'Standalone launch',
-    ehr: 'EHR launch',
-    backend: 'Backend services'
-  };
+  const MODE_LABELS = {
+    standalone: 'launchMode.standalone',
+    ehr: 'launchMode.ehr',
+    backend: 'launchMode.backend'
+  } as const satisfies Record<Mode, PlainMessageKey>;
+  const MODES = [
+    { value: 'standalone', help: 'launch.standaloneHelp' },
+    { value: 'ehr', help: 'launch.ehrHelp' },
+    {
+      value: 'backend',
+      help: 'launch.backendHelp'
+    }
+  ] as const satisfies { value: Mode; help: PlainMessageKey }[];
 
   /** Every launch type is offered; the environment says which one the page opens with. */
   let mode = $state<Mode>(toMode(config.current.defaultLaunchType));
@@ -213,7 +224,7 @@
       // buttons, which reads the same endpoints this launch just did. Saying
       // it again in a second alert only stacked two boxes with one message.
       if (!result.ok && result.reason !== 'no-authorization-endpoint') {
-        error = result.error ?? 'Could not start the launch.';
+        error = result.error ?? t('launch.failed');
       } else if (previewOnly) preview = result.authorizeUrl ?? null;
     } finally {
       starting = false;
@@ -223,28 +234,26 @@
 
 <div class="space-y-6">
   <header>
-    <h1 class="text-2xl font-semibold">Launch</h1>
+    <h1 class="text-2xl font-semibold">{t('launch.title')}</h1>
     <p class="text-fg-muted mt-1 text-sm">
-      Start a SMART authorization flow and inspect every parameter before it is sent.
+      {t('launch.intro')}
     </p>
   </header>
 
   {#if !canUseS256()}
-    <Alert severity="error" title="PKCE cannot be used on this origin">
+    <Alert severity="error" title={t('launch.noPkce')}>
       <p>
-        <code class="font-mono text-xs">{config.origin}</code> is not a secure context, so
-        <code class="font-mono text-xs">crypto.subtle</code> cannot compute the S256 challenge.
+        <Message key="launch.noPkceWhy" params={{ origin: config.origin ?? '' }} />
       </p>
       <p class="mt-2">
-        Use <code class="font-mono text-xs">http://localhost:4200</code> or HTTPS.
-        <code class="font-mono text-xs">http://&lt;lan-ip&gt;</code> is <em>not</em> a secure context.
+        <Message key="launch.noPkceFix" />
       </p>
     </Alert>
   {/if}
 
   {#if flowState !== 'idle'}
-    <Alert severity="warning" title="An authorization flow is already in progress">
-      <p>Finish it, or cancel to discard its PKCE verifier and start over.</p>
+    <Alert severity="warning" title={t('launch.inProgress')}>
+      <p>{t('launch.inProgressNote')}</p>
       <button
         type="button"
         class="border-warning text-warning mt-2 rounded border px-2 py-1 text-xs"
@@ -253,101 +262,102 @@
           flowState = 'idle';
         }}
       >
-        Cancel the pending flow
+        {t('launch.cancelPending')}
       </button>
     </Alert>
   {/if}
 
   {#if session.isAuthenticated}
-    <Alert severity="info" title="You already have an active session">
+    <Alert severity="info" title={t('launch.hasSession')}>
       <p>
-        Starting a new launch will replace it. <a class="underline" href="/">
-          View the current session
-        </a>.
+        <Message key="launch.hasSessionNote" links={{ session: '/' }} />
       </p>
     </Alert>
   {/if}
 
   {#if matchingEnvironment}
-    <Alert severity="info" title="This launch names another environment's server">
+    <Alert severity="info" title={t('launch.otherEnvironment')}>
       <p>
-        <code class="font-mono text-xs break-all">{iss}</code> is the FHIR base of &ldquo;{matchingEnvironment.name}&rdquo;.
-        Switch to launch with its client and settings.
+        <Message
+          key="launch.otherEnvironmentNote"
+          params={{ iss: iss ?? '', name: matchingEnvironment.name }}
+        />
       </p>
       <button
         type="button"
         class="border-info text-info mt-2 rounded border px-2 py-1 text-xs"
         onclick={() => matchingEnvironment && switchEnvironment(matchingEnvironment.id)}
       >
-        Switch to {matchingEnvironment.name}
+        {t('launch.switchTo', { name: matchingEnvironment.name })}
       </button>
     </Alert>
   {/if}
 
   {#if isEhrLaunch}
-    <Card title="EHR launch detected" subtitle="Parameters supplied by the launching system.">
+    <Card title={t('launch.detected')} subtitle={t('launch.detectedNote')}>
       <dl class="space-y-2 text-sm">
         <div class="flex flex-wrap items-baseline gap-2">
-          <dt class="text-fg-muted w-32 shrink-0 text-xs">iss (FHIR base)</dt>
-          <dd class="font-mono text-xs break-all">{iss ?? '— not provided'}</dd>
+          <dt class="text-fg-muted w-32 shrink-0 text-xs">{t('launch.issLabel')}</dt>
+          <dd class="font-mono text-xs break-all">{iss ?? t('launch.notProvided')}</dd>
         </div>
         <div class="flex flex-wrap items-baseline gap-2">
           <dt class="text-fg-muted w-32 shrink-0 text-xs">launch</dt>
-          <dd class="font-mono text-xs break-all">{launchToken ?? '— not provided'}</dd>
+          <dd class="font-mono text-xs break-all">{launchToken ?? t('launch.notProvided')}</dd>
         </div>
       </dl>
 
       {#if issRejected}
-        <Alert severity="error" title="The iss parameter is not an http(s) URL">
+        <Alert severity="error" title={t('launch.badIss')}>
           <p>
-            <code class="font-mono text-xs break-all">{rawIss}</code> was ignored. Swiss only discovers
-            from, and sends tokens to, http(s) URLs.
+            <Message key="launch.badIssNote" params={{ iss: rawIss ?? '' }} />
           </p>
         </Alert>
       {:else if !iss}
-        <Alert severity="error" title="No iss parameter">
+        <Alert severity="error" title={t('launch.noIss')}>
           <p>
-            An EHR launch needs <code class="font-mono text-xs">iss</code>, the FHIR base of the
-            launching system.
+            <Message key="launch.noIssNote" />
           </p>
         </Alert>
       {:else if !launchToken}
-        <Alert severity="warning" title="No launch parameter">
+        <Alert severity="warning" title={t('launch.noLaunch')}>
           <p>
-            <code class="font-mono text-xs">iss</code> came without
-            <code class="font-mono text-xs">launch</code>. You can continue as a standalone launch
-            against that FHIR base.
+            <Message key="launch.noLaunchNote" />
           </p>
         </Alert>
       {/if}
 
       {#if config.launchInfo?.overriddenFhirBaseUrl}
-        <Alert severity="info" title="FHIR base overridden for this session">
+        <Alert severity="info" title={t('launch.baseOverridden')}>
           <p>
-            Using <code class="font-mono text-xs">{config.launchInfo.fhirBaseUrl}</code> from the
-            launch instead of
-            <code class="font-mono text-xs">{config.launchInfo.overriddenFhirBaseUrl}</code>. Not
-            saved.
+            <Message
+              key="launch.baseOverriddenNote"
+              params={{
+                used: config.launchInfo.fhirBaseUrl,
+                configured: config.launchInfo.overriddenFhirBaseUrl
+              }}
+            />
           </p>
         </Alert>
       {/if}
 
       {#if launchIsForAnotherServer}
-        <Alert severity="warning" title="This launch is for a different server than your session">
+        <Alert severity="warning" title={t('launch.otherServer')}>
           <p>
-            You are signed in for <code class="font-mono text-xs break-all">{sessionBase}</code>;
-            this launch names <code class="font-mono text-xs break-all">{iss}</code>. Your token is
-            not sent there.
+            <Message
+              key="launch.otherServerNote"
+              params={{ session: sessionBase, iss: iss ?? '' }}
+            />
           </p>
         </Alert>
       {/if}
 
       {#if secretWillTravel}
-        <Alert severity="warning" title="Your client secret will be sent to this server">
+        <Alert severity="warning" title={t('launch.secretTravels')}>
           <p>
-            With <code class="font-mono text-xs">{config.current.clientAuthMethod}</code> client
-            authentication, the secret goes to the token endpoint
-            <code class="font-mono text-xs">{iss}</code> advertises. Continue only if you trust this launch.
+            <Message
+              key="launch.secretTravelsNote"
+              params={{ method: config.current.clientAuthMethod, iss: iss ?? '' }}
+            />
           </p>
         </Alert>
       {/if}
@@ -355,8 +365,11 @@
   {/if}
 
   <Card
-    title="Launch mode"
-    subtitle={`${config.activeEnvironment.name} opens in ${MODE_LABELS[toMode(config.current.defaultLaunchType)]}.`}
+    title={t('launch.mode')}
+    subtitle={t('launch.opensIn', {
+      name: config.activeEnvironment.name,
+      mode: t(MODE_LABELS[toMode(config.current.defaultLaunchType)])
+    })}
   >
     {#snippet actions()}
       {#if !isDefaultMode && !isEhrLaunch}
@@ -365,12 +378,12 @@
           class="border-border-control text-fg-muted hover:text-fg rounded border px-2 py-1 text-xs"
           onclick={() => config.set('defaultLaunchType', toLaunchType(mode))}
         >
-          Make this the default
+          {t('launch.makeDefault')}
         </button>
       {/if}
     {/snippet}
     <div class="space-y-2">
-      {#each [{ value: 'standalone' as Mode, label: 'Standalone launch', help: 'Swiss starts the flow itself.' }, { value: 'ehr' as Mode, label: 'EHR launch', help: 'The EHR opens this page with ?iss= and ?launch=.' }, { value: 'backend' as Mode, label: 'Backend services', help: 'Client credentials with a signed JWT assertion. No user, no launch context.' }] as option (option.value)}
+      {#each MODES as option (option.value)}
         <label class="flex cursor-pointer items-start gap-2.5">
           <input
             type="radio"
@@ -381,8 +394,8 @@
             class="accent-primary mt-1"
           />
           <span>
-            <span class="text-sm font-medium">{option.label}</span>
-            <span class="text-fg-muted block text-xs">{option.help}</span>
+            <span class="text-sm font-medium">{t(MODE_LABELS[option.value])}</span>
+            <span class="text-fg-muted block text-xs">{t(option.help)}</span>
           </span>
         </label>
       {/each}
@@ -390,15 +403,14 @@
   </Card>
 
   {#if mode === 'ehr'}
-    <Card
-      title="Register Swiss with the EHR"
-      subtitle="An EHR launch starts in the EHR, so it needs to know where Swiss is."
-    >
+    <Card title={t('launch.register')} subtitle={t('launch.registerNote')}>
       <dl class="space-y-3 text-xs">
         <div>
           <div class="flex items-center gap-2">
-            <dt class="text-sm font-medium">Launch URL</dt>
-            <span class="ml-auto"><CopyButton value={launchUrl} label="Copy launch URL" /></span>
+            <dt class="text-sm font-medium">{t('launch.url')}</dt>
+            <span class="ml-auto">
+              <CopyButton value={launchUrl} label={t('launch.copyUrl')} />
+            </span>
           </div>
           <dd class="mt-1">
             <code
@@ -408,16 +420,15 @@
               {launchUrl}
             </code>
             <p class="text-fg-muted mt-1">
-              Give this to the EHR as the app&rsquo;s launch URL. It adds
-              <code class="font-mono">iss</code> and <code class="font-mono">launch</code>.
+              <Message key="launch.urlHelp" />
             </p>
           </dd>
         </div>
         <div>
           <div class="flex items-center gap-2">
-            <dt class="text-sm font-medium">Redirect URI</dt>
+            <dt class="text-sm font-medium">{t('common.redirectUri')}</dt>
             <span class="ml-auto">
-              <CopyButton value={config.redirectUri} label="Copy redirect URI" />
+              <CopyButton value={config.redirectUri} label={t('launch.copyRedirect')} />
             </span>
           </div>
           <dd class="mt-1">
@@ -428,7 +439,7 @@
               {config.redirectUri}
             </code>
             <p class="text-fg-muted mt-1">
-              Register this on the client, with the <code class="font-mono">launch</code> scope.
+              <Message key="launch.redirectHelp" />
             </p>
           </dd>
         </div>
@@ -442,13 +453,13 @@
       <BackendServices />
     {/key}
   {:else}
-    <Card title="Request summary" subtitle="What Swiss will send.">
+    <Card title={t('launch.summary')} subtitle={t('launch.summaryNote')}>
       <dl class="summary-adjust space-y-1.5 text-xs">
         <div class="flex flex-wrap items-baseline gap-2">
-          <dt class="text-fg-muted w-36 shrink-0">Authorization endpoint</dt>
+          <dt class="text-fg-muted w-36 shrink-0">{t('launch.authorizationEndpoint')}</dt>
           <dd class="font-mono break-all">
             {diagnostics.endpoints.authorization_endpoint?.value ??
-              (diagnostics.discovering ? 'discovering…' : 'not discovered')}
+              (diagnostics.discovering ? t('launch.discovering') : t('launch.notDiscovered'))}
           </dd>
         </div>
         <div class="flex flex-wrap items-baseline gap-2">
@@ -458,7 +469,7 @@
         <div class="flex flex-wrap items-baseline gap-2">
           <dt class="text-fg-muted w-36 shrink-0">aud</dt>
           <dd class="font-mono break-all">
-            {config.current.audMode === 'omit' ? '(omitted)' : config.current.fhirBaseUrl}
+            {config.current.audMode === 'omit' ? t('launch.omitted') : config.current.fhirBaseUrl}
           </dd>
         </div>
         <div class="flex flex-wrap items-baseline gap-2">
@@ -471,7 +482,7 @@
 
       {#if scopeAdjustment.changes.length > 0}
         <div class="border-border mt-3 border-t pt-3">
-          <p class="text-sm font-medium">Scope adjustment</p>
+          <p class="text-sm font-medium">{t('launch.scopeAdjustment')}</p>
           <ul class="text-fg-muted mt-1 list-inside list-disc space-y-0.5 text-xs">
             {#each scopeAdjustment.changes as change, i (i)}
               <li class:line-through={verbatimScopes}><Markdown text={change} inline /></li>
@@ -483,61 +494,56 @@
               bind:checked={verbatimScopes}
               class="accent-primary h-3.5 w-3.5"
             />
-            Send my scopes verbatim instead (tests the non-conforming case)
+            {t('launch.verbatim')}
           </label>
         </div>
       {/if}
 
       {#if diagnostics.discovering}
         <Alert severity="info">
-          <p role="status">Reading the discovery documents&hellip;</p>
+          <p role="status">{t('launch.reading')}</p>
         </Alert>
       {:else if !diagnostics.endpoints.authorization_endpoint && mode === 'ehr' && iss}
-        <Alert severity="warning" title="The launch's server published no authorization endpoint">
+        <Alert severity="warning" title={t('launch.serverNoEndpoint')}>
           <p>
-            None of the discovery documents at
-            <code class="font-mono text-xs break-all">{iss}</code> name one, so this launch cannot start.
-            An EHR launch only uses its own server&rsquo;s endpoints.
+            <Message key="launch.serverNoEndpointNote" params={{ iss: iss ?? '' }} />
           </p>
           {#if diagnostics.configuredIssuerSkipped}
             <p class="mt-2">
-              The configured authorization server,
-              <code class="font-mono text-xs break-all">{config.current.authIssuer}</code>, was not
-              asked instead, because this launch did not name it.
+              <Message key="launch.issuerNotAsked" params={{ issuer: config.current.authIssuer }} />
             </p>
           {/if}
           <p class="mt-2">
-            The exchange log shows each response. An unreachable server is usually CORS or a network
-            problem.
+            {t('launch.seeLog')}
           </p>
           <button
             type="button"
             class="border-warning text-warning mt-2 rounded border px-2 py-1 text-xs"
             onclick={() => void diagnostics.discover()}
           >
-            Try again
+            {t('common.tryAgain')}
           </button>
         </Alert>
       {:else if !diagnostics.endpoints.authorization_endpoint}
-        <Alert severity="warning" title="No authorization endpoint was discovered">
+        <Alert severity="warning" title={t('launch.noEndpoint')}>
           <p>
-            None of the discovery documents name one, so a launch cannot start.
-            <a class="underline" href="/diagnostics">Run diagnostics</a> to see which were
-            reachable, or check the FHIR base and authorization server on
-            <a class="underline" href="/config">Config</a>.
+            <Message
+              key="launch.noEndpointNote"
+              links={{ diagnostics: '/diagnostics', config: '/config' }}
+            />
           </p>
           <button
             type="button"
             class="border-warning text-warning mt-2 rounded border px-2 py-1 text-xs"
             onclick={() => void diagnostics.discover()}
           >
-            Try again
+            {t('common.tryAgain')}
           </button>
         </Alert>
       {/if}
 
       {#if error}
-        <Alert severity="error" title="Could not start the launch">
+        <Alert severity="error" title={t('launch.failedTitle')}>
           <p>{error}</p>
         </Alert>
       {/if}
@@ -549,7 +555,7 @@
           disabled={starting || !canUseS256() || (mode === 'ehr' && !iss)}
           onclick={() => void start(false)}
         >
-          {starting ? 'Starting…' : 'Start launch'}
+          {starting ? t('launch.starting') : t('launch.start')}
         </button>
         <button
           type="button"
@@ -557,26 +563,28 @@
           disabled={starting}
           onclick={() => void start(true)}
         >
-          Preview the URL
+          {t('launch.preview')}
         </button>
       </div>
 
       {#if preview}
         <div class="mt-3">
           <div class="flex items-center gap-2">
-            <p class="text-sm font-medium">Authorization URL</p>
-            <span class="ml-auto"><CopyButton value={preview} label="Copy URL" /></span>
+            <p class="text-sm font-medium">{t('launch.authorizationUrl')}</p>
+            <span class="ml-auto">
+              <CopyButton value={preview} label={t('launch.copyAuthorizationUrl')} />
+            </span>
           </div>
           <pre
             class="bg-bg border-border mt-1 max-h-48 overflow-auto rounded border p-2 font-mono text-[11px] break-all whitespace-pre-wrap">{preview}</pre>
           <ul class="text-fg-muted mt-1 list-disc space-y-0.5 pl-5 text-xs">
             <li>
-              A real launch, saved in this tab: open it <em>in this tab</em> within 10 minutes.
+              <Message key="launch.previewReal" />
             </li>
             <li>
-              It will not complete in another tab or browser (the PKCE verifier is in this tab).
+              {t('launch.previewTab')}
             </li>
-            <li>Previewing again, or starting the launch, makes a new one.</li>
+            <li>{t('launch.previewAgain')}</li>
           </ul>
         </div>
       {/if}

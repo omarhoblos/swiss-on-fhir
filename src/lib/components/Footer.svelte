@@ -19,6 +19,7 @@
   // package.json at build time. Replaces the old deep relative import of
   // package.json (and the resolveJsonModule flag it required).
   import { version } from '$app/env';
+  import { t } from '#lib/i18n/i18n.svelte.ts';
   import Heart from '#lib/icons/Heart.svelte';
   import Github from '#lib/icons/Github.svelte';
   import Linkedin from '#lib/icons/Linkedin.svelte';
@@ -26,9 +27,9 @@
 
 <footer class="border-border text-fg-muted mt-16 border-t py-10 text-center text-sm">
   <p class="flex items-center justify-center gap-1.5">
-    <span>Made with</span>
+    <span>{t('footer.madeWith')}</span>
     <Heart class="text-error h-4 w-4" />
-    <span>by Omar Hoblos</span>
+    <span>{t('footer.by', { name: 'Omar Hoblos' })}</span>
   </p>
   <div class="mt-3 flex items-center justify-center gap-4">
     <a
@@ -51,7 +52,7 @@
     </a>
   </div>
   <p class="mt-3">
-    <a href="/how-it-works" class="text-primary hover:underline">Swiss on FHIR Documentation</a>
+    <a href="/how-it-works" class="text-primary hover:underline">{t('footer.documentation')}</a>
   </p>
-  <p class="mt-3 font-mono text-xs">Version {version}</p>
+  <p class="mt-3 font-mono text-xs">{t('footer.version', { version })}</p>
 </footer>

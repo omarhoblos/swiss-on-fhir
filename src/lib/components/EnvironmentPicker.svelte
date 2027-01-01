@@ -20,6 +20,8 @@
   import { config } from '#lib/config/config.svelte.ts';
   import { switchEnvironment } from '#lib/environments/switch.ts';
   import { LAUNCH_TYPES, type Environment, type LaunchType } from '#lib/environments/types.ts';
+  import { t } from '#lib/i18n/i18n.svelte.ts';
+  import type { MessageKey } from '#lib/i18n/types.ts';
   import ChevronDown from '#lib/icons/ChevronDown.svelte';
 
   /**
@@ -38,20 +40,22 @@
   /** Held slots of the other environments, read from storage when the menu opens. */
   let held = $state<Record<string, LaunchType[]>>({});
 
-  const TYPE_LABELS: Record<LaunchType, string> = {
-    standalone: 'Standalone',
-    ehr: 'EHR',
-    'backend-services': 'Backend'
-  };
+  const TYPE_LABELS = {
+    standalone: 'launchType.standalone',
+    ehr: 'launchType.ehr',
+    'backend-services': 'launchType.backendServices'
+  } as const satisfies Record<LaunchType, MessageKey>;
 
   const groups = $derived(
     [
       {
-        label: 'This deployment',
+        id: 'deployment',
+        label: t('environment.fromDeployment'),
         environments: config.environments.filter((e) => e.origin !== 'browser')
       },
       {
-        label: 'This browser',
+        id: 'browser',
+        label: t('environment.fromBrowser'),
         environments: config.environments.filter((e) => e.origin === 'browser')
       }
     ].filter((group) => group.environments.length > 0)
@@ -136,7 +140,7 @@
     aria-haspopup="menu"
     aria-expanded={open}
     aria-controls="{uid}-menu"
-    aria-label={`Environment: ${config.activeEnvironment.name}`}
+    aria-label={t('environment.button', { name: config.activeEnvironment.name })}
     onclick={() => (open ? close(false) : show())}
     onkeydown={(event) => {
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
@@ -154,12 +158,12 @@
     <div
       id="{uid}-menu"
       role="menu"
-      aria-label="Environments"
+      aria-label={t('environment.menu')}
       tabindex="-1"
       onkeydown={onMenuKey}
       class="bg-surface border-border absolute top-full right-0 z-50 mt-1 w-72 max-w-[calc(100vw-2rem)] rounded-md border py-1 shadow-lg"
     >
-      {#each groups as group (group.label)}
+      {#each groups as group (group.id)}
         <div role="group" aria-label={group.label} class="py-1">
           <p
             class="text-fg-muted px-3 pb-1 text-[10px] tracking-wider uppercase"
@@ -186,13 +190,15 @@
               <span
                 class="border-border-control text-fg-muted shrink-0 rounded border px-1 text-[10px]"
               >
-                {TYPE_LABELS[defaultTypeOf(env)]}
+                {t(TYPE_LABELS[defaultTypeOf(env)])}
               </span>
               {@render dots(slots)}
               <span class="sr-only">
                 {slots.length === 0
-                  ? 'no sessions'
-                  : `sessions: ${slots.map((s) => TYPE_LABELS[s]).join(', ')}`}
+                  ? t('environment.noSessions')
+                  : t('environment.sessions', {
+                      types: slots.map((s) => t(TYPE_LABELS[s])).join(', ')
+                    })}
               </span>
             </button>
           {/each}
@@ -206,7 +212,7 @@
           onclick={() => close(false)}
           class="text-primary hover:bg-surface-2 focus:bg-surface-2 block px-3 py-1.5 text-xs"
         >
-          Manage environments&hellip;
+          {t('environment.manage')}
         </a>
       </div>
     </div>

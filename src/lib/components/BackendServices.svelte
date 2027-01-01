@@ -15,6 +15,8 @@
 -->
 
 <script lang="ts">
+  import { t } from '#lib/i18n/i18n.svelte.ts';
+  import Message from '#lib/i18n/Message.svelte';
   import { onMount } from 'svelte';
   import { config } from '#lib/config/config.svelte.ts';
   import { snapshotConfig } from '#lib/config/merge.ts';
@@ -85,7 +87,7 @@
     try {
       keyInfo = await generateKeyPair(config.activeEnvironmentId, alg);
       await refreshKey();
-      message = `Generated a ${alg} key pair. Register the public JWKS below with your authorization server.`;
+      message = t('backend.generated', { alg });
     } catch (cause) {
       error = cause instanceof Error ? cause.message : String(cause);
     } finally {
@@ -112,8 +114,7 @@
       return;
     }
     if (keyInfo && !replaceConfirmed) {
-      error =
-        'This environment already has a key, which may be the one registered with your server. Tick the box to replace it.';
+      error = t('backend.hasKey');
       return;
     }
     busy = true;
@@ -126,7 +127,7 @@
       }
       keyInfo = await storeKeyPair(envId, result, 'imported');
       await refreshKey();
-      message = `Imported a ${result.alg} key (kid ${result.kid}). Its public JWKS is below.`;
+      message = t('backend.imported', { alg: result.alg, kid: result.kid });
       importing = false;
       replaceConfirmed = false;
     } finally {
@@ -141,7 +142,7 @@
     keyInfo = null;
     jwks = null;
     assertion = null;
-    message = 'Key deleted. A new one will need registering again.';
+    message = t('backend.deleted');
   }
 
   async function requestToken() {
@@ -156,14 +157,13 @@
     if (!tokenEndpoint || diagnostics.discoveryStale) {
       await diagnostics.discover();
       if (config.activeEnvironmentId !== envId) {
-        error =
-          'The environment changed while the token endpoint was being discovered, so no request was sent.';
+        error = t('backend.environmentChanged');
         return;
       }
     }
     const endpoint = diagnostics.endpoints.token_endpoint?.value;
     if (!endpoint) {
-      error = 'No token endpoint was discovered. Run Diagnostics to see whether discovery works.';
+      error = t('backend.noEndpoint');
       return;
     }
 
@@ -190,7 +190,7 @@
         return;
       }
       if (!result.tokens) {
-        error = 'The request did not complete. The exchange log has the raw attempt.';
+        error = t('backend.incomplete');
         return;
       }
 
@@ -211,10 +211,7 @@
         revocationEndpoint: diagnostics.endpoints.revocation_endpoint?.value,
         endSessionEndpoint: undefined
       });
-      message = [
-        'Access token obtained. There is no launch context or ID token in this flow.',
-        ...(result.findings ?? [])
-      ].join(' ');
+      message = [t('backend.obtained'), ...(result.findings ?? [])].join(' ');
     } finally {
       busy = false;
     }
@@ -223,11 +220,9 @@
 
 <div class="space-y-6">
   {#if !canGenerateKeys()}
-    <Alert severity="error" title="Key generation is unavailable on this origin">
+    <Alert severity="error" title={t('backend.noKeys')}>
       <p>
-        Backend services needs <code class="font-mono text-xs">crypto.subtle</code>, which needs a
-        secure context, and IndexedDB. Use
-        <code class="font-mono text-xs">http://localhost:4200</code> or HTTPS.
+        <Message key="backend.noKeysNote" />
       </p>
     </Alert>
   {/if}
@@ -236,57 +231,54 @@
     <Alert severity="info">{message}</Alert>
   {/if}
   {#if error}
-    <Alert severity="error" title="Backend services request failed">
+    <Alert severity="error" title={t('backend.failed')}>
       <p>{error}</p>
     </Alert>
   {/if}
 
-  <Card title="Signing key" subtitle="Used to sign the JWT client assertion.">
+  <Card title={t('backend.key')} subtitle={t('backend.keyNote')}>
     {#if keyInfo}
       <dl class="space-y-1.5 text-xs">
         <div class="flex flex-wrap gap-2">
-          <dt class="text-fg-muted w-28 shrink-0">Algorithm</dt>
+          <dt class="text-fg-muted w-28 shrink-0">{t('backend.algorithm')}</dt>
           <dd class="font-mono">{keyInfo.alg}</dd>
         </div>
         <div class="flex flex-wrap gap-2">
-          <dt class="text-fg-muted w-28 shrink-0">Key ID (kid)</dt>
+          <dt class="text-fg-muted w-28 shrink-0">{t('backend.keyId')}</dt>
           <dd class="font-mono break-all">{keyInfo.kid}</dd>
         </div>
         <div class="flex flex-wrap gap-2">
-          <dt class="text-fg-muted w-28 shrink-0">Created</dt>
+          <dt class="text-fg-muted w-28 shrink-0">{t('backend.created')}</dt>
           <dd>{formatAbsolute(new Date(keyInfo.createdAt))}</dd>
         </div>
         <div class="flex flex-wrap gap-2">
-          <dt class="text-fg-muted w-28 shrink-0">Source</dt>
+          <dt class="text-fg-muted w-28 shrink-0">{t('backend.source')}</dt>
           <dd>
             {keyInfo.source === 'generated'
-              ? 'generated in this browser'
+              ? t('backend.sourceGenerated')
               : keyInfo.source === 'imported'
-                ? 'imported'
-                : 'shipped with the deployment'}
+                ? t('backend.sourceImported')
+                : t('backend.sourceDeployment')}
           </dd>
         </div>
         <div class="flex flex-wrap gap-2">
-          <dt class="text-fg-muted w-28 shrink-0">Private key</dt>
+          <dt class="text-fg-muted w-28 shrink-0">{t('backend.privateKey')}</dt>
           <dd class={keyInfo.extractable ? 'text-warning' : 'text-success'}>
-            {keyInfo.extractable
-              ? 'extractable — readable by any script on this origin'
-              : 'non-extractable — usable for signing, but cannot be read out'}
+            {keyInfo.extractable ? t('backend.extractable') : t('backend.nonExtractable')}
           </dd>
         </div>
       </dl>
 
-      <Alert severity="info" title="This key cannot be backed up">
+      <Alert severity="info" title={t('backend.noBackup')}>
         <ul class="list-disc space-y-0.5 pl-5">
           <li>
-            Non-extractable: a script on this origin can sign with it, but cannot copy it out.
+            {t('backend.noBackup1')}
           </li>
           <li>
-            It cannot be exported. If you clear this browser&rsquo;s storage, generate a new key and
-            re-register the public JWKS.
+            {t('backend.noBackup2')}
           </li>
           <li>
-            A browser is weaker than a server for signing keys: use it with servers you control.
+            {t('backend.noBackup3')}
           </li>
         </ul>
       </Alert>
@@ -296,15 +288,15 @@
         class="border-error text-error mt-3 rounded-md border px-2 py-1 text-xs"
         onclick={remove}
       >
-        Delete this key
+        {t('backend.deleteKey')}
       </button>
     {:else}
-      <p class="text-fg-muted text-sm">No signing key yet.</p>
+      <p class="text-fg-muted text-sm">{t('backend.noKey')}</p>
       <div class="mt-3 flex flex-wrap items-center gap-2">
         <select
           bind:value={alg}
           class="border-border-control bg-bg rounded-md border py-1.5 pr-7 pl-2 font-mono text-sm"
-          aria-label="Signing algorithm"
+          aria-label={t('backend.signingAlgorithm')}
         >
           <option value="RS384">RS384 (RSA 2048)</option>
           <option value="ES384">ES384 (EC P-384)</option>
@@ -315,12 +307,11 @@
           disabled={busy || !canGenerateKeys()}
           onclick={generate}
         >
-          {busy ? 'Generating…' : 'Generate a key pair'}
+          {busy ? t('backend.generating') : t('backend.generate')}
         </button>
       </div>
       <p class="text-fg-muted mt-2 text-xs">
-        SMART Backend Services allows RS384 and ES384. The private key is non-extractable and kept
-        in IndexedDB.
+        {t('backend.algorithms')}
       </p>
     {/if}
 
@@ -331,22 +322,20 @@
         aria-expanded={importing}
         onclick={() => (importing = !importing)}
       >
-        Import a private key
+        {t('backend.import')}
       </button>
       {#if importing}
         <div class="mt-2 space-y-2">
           <ul class="text-fg-muted list-disc space-y-0.5 pl-5 text-xs">
             <li>
-              A private JWK or PKCS#8 PEM (<code class="font-mono">
-                -----BEGIN PRIVATE KEY-----
-              </code>)
+              <Message key="backend.importFormats" />
             </li>
-            <li>RSA of 2048 bits or more signs RS384; EC P-384 signs ES384</li>
-            <li>Stored non-extractable; the pasted text is not kept</li>
+            <li>{t('backend.importAlgorithms')}</li>
+            <li>{t('backend.importStored')}</li>
           </ul>
           <input
             type="file"
-            aria-label="Choose a private key file"
+            aria-label={t('backend.chooseKeyFile')}
             onchange={readKeyFile}
             class="text-fg-muted file:border-border-control file:bg-bg file:text-fg hover:file:bg-surface-2 block cursor-pointer text-xs file:mr-2 file:cursor-pointer file:rounded-md file:border file:px-2.5 file:py-1 file:font-medium"
           />
@@ -355,7 +344,7 @@
             rows="4"
             spellcheck="false"
             autocomplete="off"
-            aria-label="Private key"
+            aria-label={t('backend.privateKey')}
             placeholder="-----BEGIN PRIVATE KEY----- … -----END PRIVATE KEY-----"
             class="border-border-control bg-bg w-full rounded-md border px-2 py-1.5 font-mono text-xs"
           ></textarea>
@@ -366,8 +355,7 @@
                 bind:checked={replaceConfirmed}
                 class="accent-primary mt-0.5 h-3.5 w-3.5"
               />
-              Replace the key this environment holds ({keyInfo.kid}). If your server has that key
-              registered, requests fail until you register the new one.
+              {t('backend.replace', { kid: keyInfo.kid })}
             </label>
           {/if}
           <button
@@ -376,7 +364,7 @@
             disabled={busy || keyText.trim() === '' || (keyInfo !== null && !replaceConfirmed)}
             onclick={importKey}
           >
-            Import key
+            {t('backend.importKey')}
           </button>
         </div>
       {/if}
@@ -384,24 +372,22 @@
   </Card>
 
   {#if jwks}
-    <Card title="Public JWKS" subtitle="Register this with your authorization server.">
+    <Card title={t('backend.jwks')} subtitle={t('backend.jwksNote')}>
       {#snippet actions()}
         <CopyButton value={jwks ?? ''} />
       {/snippet}
       <pre
         class="bg-bg border-border max-h-64 overflow-auto rounded border p-2 font-mono text-[11px]">{jwks}</pre>
       <p class="text-fg-muted mt-2 text-xs">
-        Paste it into your server. If it wants a URL, save this JSON as
-        <code class="font-mono">static/.well-known/jwks.json</code> in the repository and use
-        <code class="font-mono">{config.origin}/.well-known/jwks.json</code>.
+        <Message key="backend.jwksHelp" params={{ origin: config.origin ?? '' }} />
       </p>
     </Card>
   {/if}
 
-  <Card title="Request a token" subtitle="grant_type=client_credentials with the signed assertion.">
+  <Card title={t('backend.request')} subtitle={t('backend.requestNote')}>
     <div class="space-y-3">
       <div>
-        <label for="backend-scope" class="text-sm font-medium">System scopes</label>
+        <label for="backend-scope" class="text-sm font-medium">{t('backend.scopes')}</label>
         <input
           id="backend-scope"
           type="text"
@@ -410,22 +396,21 @@
           class="border-border-control bg-bg mt-1 w-full rounded-md border px-2 py-1.5 font-mono text-xs"
         />
         <p class="text-fg-muted mt-1 text-xs">
-          Uses <code class="font-mono">system/</code> scopes; with no user, patient, user, OIDC and launch
-          scopes do not apply. Pre-filled from your configured scopes.
+          <Message key="backend.scopesHelp" />
         </p>
       </div>
 
       <dl class="space-y-1 text-xs">
         <div class="flex flex-wrap gap-2">
-          <dt class="text-fg-muted w-28 shrink-0">Token endpoint</dt>
-          <dd class="font-mono break-all">{tokenEndpoint ?? 'not discovered yet'}</dd>
+          <dt class="text-fg-muted w-28 shrink-0">{t('backend.tokenEndpoint')}</dt>
+          <dd class="font-mono break-all">{tokenEndpoint ?? t('backend.notDiscovered')}</dd>
         </div>
         <div class="flex flex-wrap gap-2">
-          <dt class="text-fg-muted w-28 shrink-0">Client ID</dt>
+          <dt class="text-fg-muted w-28 shrink-0">{t('session.summaryClientId')}</dt>
           <dd class="font-mono">
-            {clientId || '(not set)'}
+            {clientId || t('backend.notSet')}
             {#if config.current.backendClientId}
-              <span class="text-fg-muted font-sans">(the Backend Services client)</span>
+              <span class="text-fg-muted font-sans">{t('backend.ownClient')}</span>
             {/if}
           </dd>
         </div>
@@ -439,9 +424,7 @@
             class="accent-primary mt-0.5 h-3.5 w-3.5"
           />
           <span>
-            A launch link named <span class="font-mono break-all">{linkNamedServer}</span>, so your
-            signed assertion would go to its token endpoint, not your configured one. Tick to send
-            it there.
+            <Message key="backend.linkServer" params={{ server: linkNamedServer }} />
           </span>
         </label>
       {/if}
@@ -451,19 +434,21 @@
         disabled={busy || !keyInfo || !clientId || Boolean(linkNamedServer && !allowLinkServer)}
         onclick={requestToken}
       >
-        {busy ? 'Requesting…' : 'Request access token'}
+        {busy ? t('backend.requesting') : t('backend.requestToken')}
       </button>
     </div>
 
     {#if assertion}
       <details class="border-border mt-4 rounded-md border" open>
         <summary class="flex items-center gap-2 px-3 py-1.5 text-xs font-medium">
-          The assertion that was signed
-          <span class="ml-auto"><CopyButton value={assertion.jwt} label="Copy JWT" /></span>
+          {t('backend.assertion')}
+          <span class="ml-auto">
+            <CopyButton value={assertion.jwt} label={t('backend.copyJwt')} />
+          </span>
         </summary>
         <div class="space-y-2 px-3 pb-3">
           <div>
-            <p class="text-fg-muted text-xs">Header</p>
+            <p class="text-fg-muted text-xs">{t('tokens.header')}</p>
             <pre
               class="bg-bg border-border mt-1 overflow-auto rounded border p-2 font-mono text-[11px]">{JSON.stringify(
                 assertion.header,
@@ -472,7 +457,7 @@
               )}</pre>
           </div>
           <div>
-            <p class="text-fg-muted text-xs">Claims</p>
+            <p class="text-fg-muted text-xs">{t('tokens.claims')}</p>
             <pre
               class="bg-bg border-border mt-1 overflow-auto rounded border p-2 font-mono text-[11px]">{JSON.stringify(
                 assertion.claims,
@@ -480,8 +465,7 @@
                 2
               )}</pre>
             <p class="text-fg-muted mt-1 text-xs">
-              <code class="font-mono">aud</code> is the token endpoint, not the FHIR server: a common
-              cause of rejected assertions.
+              <Message key="backend.audNote" />
             </p>
           </div>
         </div>

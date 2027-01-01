@@ -15,6 +15,8 @@
 -->
 
 <script lang="ts">
+  import { t } from '#lib/i18n/i18n.svelte.ts';
+  import Message from '#lib/i18n/Message.svelte';
   import { config } from '#lib/config/config.svelte.ts';
   import { readImportFile } from '#lib/config/import-file.ts';
   import { downloadText, timestampedFilename } from '#lib/download.ts';
@@ -185,7 +187,7 @@
 
 <svelte:window ondragover={guardPage} ondrop={guardPage} />
 
-<Card title="Export and import">
+<Card title={t('files.title')}>
   {#snippet actions()}
     <button
       type="button"
@@ -193,16 +195,15 @@
       onclick={() => config.resetAll()}
       disabled={config.overriddenKeys.length === 0}
     >
-      Reset this environment's edits ({config.overriddenKeys.length})
+      {t('files.resetEdits', { number: config.overriddenKeys.length })}
     </button>
   {/snippet}
 
   <div class="space-y-5">
     <div>
-      <p class="text-sm font-medium">Export</p>
+      <p class="text-sm font-medium">{t('files.export')}</p>
       <p class="text-fg-muted mt-0.5 mb-2 text-xs">
-        Download all configured environments in one file, including any public JWKS. The private key
-        is not included.
+        {t('files.exportNote')}
       </p>
       <div class="flex flex-wrap items-center gap-2">
         <button
@@ -210,40 +211,37 @@
           class="bg-primary text-on-primary rounded-md px-2.5 py-1 text-xs font-medium"
           onclick={download}
         >
-          Download JSON
+          {t('files.downloadJson')}
         </button>
         <button
           type="button"
           class="border-border-control text-fg-muted hover:text-fg rounded-md border px-2.5 py-1 text-xs"
           onclick={downloadEnv}
-          title="A .env describes one server, so this is the environment in use only."
+          title={t('files.downloadEnvTitle')}
         >
-          Download &ldquo;{config.activeEnvironment.name}&rdquo; as .env
+          {t('files.downloadEnv', { name: config.activeEnvironment.name })}
         </button>
         <label class="text-fg-muted flex cursor-pointer items-center gap-1.5 text-xs">
           <input type="checkbox" bind:checked={includeSecrets} class="accent-primary h-3.5 w-3.5" />
-          Include client secrets
+          {t('files.includeSecrets')}
         </label>
       </div>
       {#if includeSecrets && anySecret}
         <p class="text-warning mt-1.5 text-xs">
-          The download will contain live client secrets in plaintext.
+          {t('files.secretsWarning')}
         </p>
       {/if}
     </div>
 
     <div>
-      <label for="environments-import" class="text-sm font-medium">Import</label>
+      <label for="environments-import" class="text-sm font-medium">{t('files.import')}</label>
       <p class="text-fg-muted mt-0.5 mb-1.5 text-xs">
-        An environments file, which may carry a Backend Services private key. A single 3.1-style
-        configuration or a <code class="font-mono">.env</code> applies to &ldquo;{config
-          .activeEnvironment.name}&rdquo;. Choose, drop or paste a
-        <code class="font-mono">.json</code> or <code class="font-mono">.env</code> file.
+        <Message key="files.importNote" params={{ name: config.activeEnvironment.name }} />
       </p>
       <input
         type="file"
         accept=".json,.env,application/json"
-        aria-label="Choose an environments file"
+        aria-label={t('files.choose')}
         onchange={readFile}
         class="text-fg-muted file:border-border-control file:bg-bg file:text-fg hover:file:bg-surface-2 mb-2 block cursor-pointer text-xs file:mr-2 file:cursor-pointer file:rounded-md file:border file:px-2.5 file:py-1 file:font-medium"
       />
@@ -263,7 +261,7 @@
         oninput={() => (fileError = null)}></textarea>
       {#if fileError}
         <div class="mt-2">
-          <Alert severity="error" title="That file was not loaded">{fileError}</Alert>
+          <Alert severity="error" title={t('files.notLoaded')}>{fileError}</Alert>
         </div>
       {/if}
       <button
@@ -272,18 +270,20 @@
         onclick={preview}
         disabled={importText.trim() === ''}
       >
-        Preview
+        {t('files.preview')}
       </button>
 
       {#if parsed?.kind === 'invalid'}
         <div class="mt-2">
-          <Alert severity="error" title="This cannot be imported">{parsed.error}</Alert>
+          <Alert severity="error" title={t('files.cannotImport')}>{parsed.error}</Alert>
         </div>
       {:else if parsed?.kind === 'single'}
         <div class="border-border mt-3 space-y-2 rounded-md border p-3 text-xs">
           <p>
-            A single configuration with {Object.keys(parsed.layer).length} setting(s), for &ldquo;{config
-              .activeEnvironment.name}&rdquo;.
+            {t('files.single', {
+              count: Object.keys(parsed.layer).length,
+              name: config.activeEnvironment.name
+            })}
           </p>
           {#each parsed.errors as e, i (i)}<p class="text-error">{e}</p>{/each}
           {#each parsed.notes as n, i (i)}<p class="text-fg-muted">{n}</p>{/each}
@@ -293,10 +293,10 @@
             disabled={parsed.errors.length > 0}
             onclick={applySingle}
           >
-            Apply to {config.activeEnvironment.name}
+            {t('files.apply', { name: config.activeEnvironment.name })}
           </button>
           {#if parsed.errors.length > 0}
-            <p class="text-fg-muted">Nothing is applied until every setting parses.</p>
+            <p class="text-fg-muted">{t('files.allOrNothing')}</p>
           {/if}
         </div>
       {:else if parsed?.kind === 'environments'}
@@ -319,15 +319,15 @@
                   {#if taken(env.name)}
                     <span class="text-fg-muted">
                       {mode === 'replace'
-                        ? '— replaces the environment of that name'
-                        : `— will be named “${config.uniqueName(env.name)}”`}
+                        ? t('files.replaces')
+                        : t('files.willBeNamed', { name: config.uniqueName(env.name) })}
                     </span>
                   {/if}
                   {#if env.key}
                     <span
                       class="border-border-control text-fg-muted rounded border px-1 text-[10px]"
                     >
-                      carries a Backend Services key
+                      {t('files.carriesKey')}
                     </span>
                   {/if}
                 </label>
@@ -338,14 +338,14 @@
           </ul>
           {#if anyClash}
             <fieldset class="flex flex-wrap gap-3">
-              <legend class="text-fg-muted mb-1">When a name is already used</legend>
+              <legend class="text-fg-muted mb-1">{t('files.nameUsed')}</legend>
               <label class="flex items-center gap-1.5">
                 <input type="radio" bind:group={mode} value="copy" class="accent-primary" />
-                Import as a copy
+                {t('files.asCopy')}
               </label>
               <label class="flex items-center gap-1.5">
                 <input type="radio" bind:group={mode} value="replace" class="accent-primary" />
-                Replace it
+                {t('files.replace')}
               </label>
             </fieldset>
           {/if}
@@ -355,7 +355,7 @@
             disabled={importable.length === 0 || busy}
             onclick={runImport}
           >
-            Import {importable.length} environment{importable.length === 1 ? '' : 's'}
+            {t('files.importCount', { count: importable.length })}
           </button>
         </div>
       {/if}
@@ -366,15 +366,15 @@
         <div class="mt-2">
           {#if singleApplied.changed > 0}
             <Alert severity="success">
-              Applied {singleApplied.changed} setting(s) to &ldquo;{config.activeEnvironment
-                .name}&rdquo;.{#if unchanged > 0}
-                {unchanged} more already had the value given.{/if}
+              {t('files.applied', {
+                count: singleApplied.changed,
+                name: config.activeEnvironment.name
+              })}
+              {#if unchanged > 0}{t('files.alreadySet', { count: unchanged })}{/if}
             </Alert>
           {:else}
-            <Alert severity="warning" title="No settings changed">
-              {singleApplied.applied > 0
-                ? 'Every value in it already matches the one in effect.'
-                : 'It has no settings Swiss can apply.'}
+            <Alert severity="warning" title={t('files.unchanged')}>
+              {singleApplied.applied > 0 ? t('files.allMatch') : t('files.nothingToApply')}
             </Alert>
           {/if}
         </div>
@@ -383,21 +383,24 @@
         <div class="mt-2 space-y-2" role="status">
           {#if outcome.imported.length > 0}
             <Alert severity="success">
-              Imported {outcome.imported
-                .map(
-                  (i) =>
-                    `“${i.name}”${i.replaced ? ' (replaced)' : ''}${i.key ? ' with its key' : ''}`
-                )
-                .join(', ')}. Switch to one with the picker in the nav.
+              {t('files.imported', {
+                names: outcome.imported
+                  .map((i) => {
+                    const named = i.key ? 'files.importedWithKey' : 'files.importedName';
+                    const replaced = i.key ? 'files.replacedWithKey' : 'files.replacedName';
+                    return t(i.replaced ? replaced : named, { name: i.name });
+                  })
+                  .join(', ')
+              })}
             </Alert>
           {/if}
           {#each outcome.keyProblems as problem, i (i)}
-            <Alert severity="warning" title={`“${problem.name}” was imported without its key`}>
+            <Alert severity="warning" title={t('files.withoutKey', { name: problem.name })}>
               {problem.error}
             </Alert>
           {/each}
           {#each outcome.refused as refused, i (i)}
-            <Alert severity="error" title={`“${refused.name}” was not imported`}>
+            <Alert severity="error" title={t('files.refused', { name: refused.name })}>
               {refused.errors.join(' ')}
             </Alert>
           {/each}

@@ -15,6 +15,8 @@
 -->
 
 <script lang="ts">
+  import { t } from '#lib/i18n/i18n.svelte.ts';
+  import Message from '#lib/i18n/Message.svelte';
   import { onMount } from 'svelte';
   import { clock } from '#lib/auth/session.svelte.ts';
   import { headerProblem, headerValueNote } from '#lib/http/headers.ts';
@@ -23,6 +25,7 @@
     basicProblem,
     encodeBasic,
     KNOWN_HEADERS,
+    type Suggestion,
     knownHeader,
     toHttpDate,
     valueHint
@@ -37,7 +40,7 @@
     wipeCredentials,
     type HeaderRow
   } from '#lib/fhir/header-rows.ts';
-  import { formatCountdown } from '#lib/time.ts';
+  import { formatDuration } from '#lib/time.ts';
   import Combobox from '#lib/components/ui/Combobox.svelte';
   import PlusCircle from '#lib/icons/PlusCircle.svelte';
   import MinusCircle from '#lib/icons/MinusCircle.svelte';
@@ -71,7 +74,11 @@
     persistKey?: string;
   } = $props();
 
-  const NAME_OPTIONS = KNOWN_HEADERS.map((h) => ({ value: h.name, description: h.description }));
+  const nameOptions = $derived(
+    KNOWN_HEADERS.map((h) => ({ value: h.name, description: t(h.description) }))
+  );
+  const describe = (suggestions: readonly Suggestion[]) =>
+    suggestions.map((s) => ({ ...s, description: s.description && t(s.description) }));
   const INPUT =
     'border-border-control bg-bg min-w-36 flex-1 rounded-md border px-2 py-1.5 font-mono text-sm';
 
@@ -127,10 +134,10 @@
     const hasName = row.key.trim() !== '';
     const hasValue = rowValue(row).trim() !== '';
     if (hasName === hasValue) return null;
-    if (!hasName) return 'No header name yet, so this value is not sent.';
+    if (!hasName) return t('headers.noName');
     return knownHeader(row.key)?.kind === 'authorization'
-      ? 'No credentials yet, so this header is not sent.'
-      : 'No value yet, so this header is not sent.';
+      ? t('headers.noCredentials')
+      : t('headers.noValue');
   }
 
   // Blank and invalid rows are excluded, so neither a half-typed header nor
@@ -246,13 +253,13 @@
 
 <div class="space-y-2">
   <div class="flex items-center gap-2">
-    <span class="text-sm font-medium">Headers</span>
+    <span class="text-sm font-medium">{t('headers.title')}</span>
     <button
       type="button"
       class="text-success hover:bg-surface-2 rounded p-1"
       onclick={add}
-      aria-label="Add a header"
-      title="Add a header"
+      aria-label={t('headers.add')}
+      title={t('headers.add')}
     >
       <PlusCircle class="h-4 w-4" />
     </button>
@@ -266,10 +273,10 @@
     <div class="flex flex-wrap items-start gap-2">
       <Combobox
         bind:value={row.key}
-        options={NAME_OPTIONS}
-        label="Header name"
-        listLabel="known headers"
-        placeholder="Header name"
+        options={nameOptions}
+        label={t('headers.name')}
+        listLabel={t('headers.known')}
+        placeholder={t('headers.name')}
         onselect={(name) => nameChosen(row, name)}
         oninput={() => credentialsChanged(row)}
         class="min-w-36 flex-1"
@@ -279,7 +286,7 @@
           <select
             bind:value={row.auth.scheme}
             onchange={() => credentialsChanged(row)}
-            aria-label="Authorization scheme"
+            aria-label={t('headers.scheme')}
             class="border-border-control bg-bg rounded-md border py-1.5 pr-7 pl-2 font-mono text-sm"
           >
             {#each AUTH_SCHEMES as scheme (scheme)}
@@ -291,8 +298,8 @@
               type="text"
               bind:value={row.auth.username}
               oninput={() => credentialsChanged(row)}
-              placeholder="Username"
-              aria-label="Username"
+              placeholder={t('headers.username')}
+              aria-label={t('headers.username')}
               spellcheck="false"
               autocomplete="off"
               class={INPUT}
@@ -301,8 +308,8 @@
               type="password"
               bind:value={row.auth.password}
               oninput={() => credentialsChanged(row)}
-              placeholder="Password"
-              aria-label="Password"
+              placeholder={t('headers.password')}
+              aria-label={t('headers.password')}
               autocomplete="off"
               class={INPUT}
             />
@@ -311,8 +318,8 @@
               type="text"
               bind:value={row.auth.token}
               oninput={() => credentialsChanged(row)}
-              placeholder="Token"
-              aria-label="Token"
+              placeholder={t('headers.token')}
+              aria-label={t('headers.token')}
               spellcheck="false"
               autocomplete="off"
               class={INPUT}
@@ -322,8 +329,8 @@
               type="text"
               bind:value={row.value}
               oninput={() => credentialsChanged(row)}
-              placeholder="Scheme and credentials"
-              aria-label="Header value"
+              placeholder={t('headers.schemeAndCredentials')}
+              aria-label={t('headers.valueLabel')}
               spellcheck="false"
               autocomplete="off"
               class={INPUT}
@@ -332,11 +339,11 @@
         {:else if known?.suggestions}
           <Combobox
             bind:value={row.value}
-            options={known.suggestions}
-            label="Header value"
-            listLabel="suggested values"
+            options={describe(known.suggestions)}
+            label={t('headers.valueLabel')}
+            listLabel={t('headers.suggested')}
             oninput={() => credentialsChanged(row)}
-            placeholder={known.placeholder ?? 'Value'}
+            placeholder={known.placeholder ?? t('headers.value')}
             class="min-w-36 flex-1"
           />
         {:else}
@@ -344,10 +351,10 @@
             type="text"
             bind:value={row.value}
             oninput={() => credentialsChanged(row)}
-            placeholder={known?.placeholder ?? 'Value'}
+            placeholder={known?.placeholder ?? t('headers.value')}
             spellcheck="false"
             class={INPUT}
-            aria-label="Header value"
+            aria-label={t('headers.valueLabel')}
           />
           {#if known?.kind === 'http-date'}
             <input
@@ -356,8 +363,8 @@
                 const date = toHttpDate(e.currentTarget.value);
                 if (date) row.value = date;
               }}
-              aria-label="Pick a date for {known.name}"
-              title="Pick a date"
+              aria-label={t('headers.pickDateFor', { name: known.name })}
+              title={t('headers.pickDate')}
               class="border-border-control bg-bg rounded-md border px-2 py-1.5 text-sm"
             />
           {:else if known?.kind === 'request-id'}
@@ -366,7 +373,7 @@
               onclick={() => (row.value = crypto.randomUUID())}
               class="border-border-control text-fg-muted hover:text-fg rounded-md border px-3 py-1.5 text-sm"
             >
-              Generate
+              {t('headers.generate')}
             </button>
           {/if}
         {/if}
@@ -375,26 +382,26 @@
         type="button"
         class="text-error hover:bg-surface-2 mt-1 rounded p-1"
         onclick={() => remove(row.id)}
-        aria-label="Remove this header"
-        title="Remove this header"
+        aria-label={t('headers.remove')}
+        title={t('headers.remove')}
       >
         <MinusCircle class="h-4 w-4" />
       </button>
       {#if known}
-        <p class="text-fg-muted w-full text-xs">{known.description}</p>
+        <p class="text-fg-muted w-full text-xs">{t(known.description)}</p>
       {/if}
       {#if problem}
         <p class="text-error w-full text-xs" role="alert">
-          {problem} This header will not be sent.
+          {t('headers.notSent', { problem })}
         </p>
       {:else if missing}
         <p class="text-warning w-full text-xs">{missing}</p>
       {:else if hint}
-        <p class="text-warning w-full text-xs">{hint} It will be sent as it is.</p>
+        <p class="text-warning w-full text-xs">{t('headers.sentAsIs', { hint })}</p>
       {/if}
       {#if known?.kind === 'authorization' && row.auth.scheme === 'Basic' && (row.auth.username || row.auth.password)}
         <details class="w-full text-xs">
-          <summary class="text-fg-muted cursor-pointer">Show the encoded value</summary>
+          <summary class="text-fg-muted cursor-pointer">{t('headers.showEncoded')}</summary>
           <code class="mt-1 block font-mono break-all">
             {encodeBasic(row.auth.username, row.auth.password)}
           </code>
@@ -405,7 +412,7 @@
 
   {#if duplicateKeys.length > 0}
     <p class="text-warning text-xs">
-      Duplicate header name(s): {duplicateKeys.join(', ')}. Only the last will be sent.
+      {t('headers.duplicate', { count: duplicateKeys.length, names: duplicateKeys.join(', ') })}
     </p>
   {/if}
 
@@ -417,20 +424,18 @@
         onchange={(e) => togglePersist(e.currentTarget.checked)}
         class="accent-primary h-3.5 w-3.5"
       />
-      Store these headers in this browser
-      <span class="italic">(they persist after you log out of Swiss)</span>
+      {t('headers.store')}
+      <span class="italic">{t('headers.storeNote')}</span>
     </label>
     {#if wipeIn !== null}
       <p class="text-warning text-xs">
-        Credentials (Authorization, and headers named like a key, token, secret or password) are
-        stored for an hour after you last change them, then wiped. Wiped in
-        <span class="font-mono">{formatCountdown(wipeIn)}</span>.
+        <Message key="headers.wipe" params={{ time: formatDuration(wipeIn) }} />
       </p>
     {/if}
   {/if}
   {#if wipedNotice}
     <p class="text-warning text-xs" role="status">
-      Stored credentials were wiped after an hour. Enter them again to send those headers.
+      {t('headers.wiped')}
     </p>
   {/if}
 </div>

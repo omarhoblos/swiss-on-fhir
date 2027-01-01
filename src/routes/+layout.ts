@@ -17,6 +17,8 @@
 import { loadRuntimeConfig } from '#lib/config/runtime.ts';
 import { loadDeploymentEnvironments, syncDeploymentKeys } from '#lib/environments/deployment.ts';
 import { config } from '#lib/config/config.svelte.ts';
+import { loadCatalogs } from '#lib/i18n/catalog.ts';
+import { i18n } from '#lib/i18n/i18n.svelte.ts';
 import { session } from '#lib/auth/session.svelte.ts';
 
 /**
@@ -37,10 +39,12 @@ export async function load({ fetch }) {
   // half-initialised config. Components then read the `config` store rather
   // than this load's return value -- threading it through `data` would turn
   // every live edit into a navigation-invalidation problem.
-  const [result, deployment] = await Promise.all([
+  const [result, deployment, catalogs] = await Promise.all([
     loadRuntimeConfig(fetch),
-    loadDeploymentEnvironments(fetch)
+    loadDeploymentEnvironments(fetch),
+    loadCatalogs(fetch)
   ]);
+  i18n.hydrate(catalogs);
   config.hydrate(result, deployment);
   // Keys need crypto and IndexedDB; nothing waits for them, and a problem is
   // reported on the Config page.

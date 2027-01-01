@@ -15,7 +15,9 @@
 -->
 
 <script lang="ts">
+  import { t } from '#lib/i18n/i18n.svelte.ts';
   import { config } from '#lib/config/config.svelte.ts';
+  import type { PlainMessageKey } from '#lib/i18n/types.ts';
   import { deleteEnvironment } from '#lib/environments/manage.ts';
   import { switchEnvironment } from '#lib/environments/switch.ts';
   import { MAX_ENVIRONMENT_NAME_LENGTH, type Environment } from '#lib/environments/types.ts';
@@ -35,19 +37,19 @@
   let confirmingDelete = $state<string | null>(null);
   let message = $state<string | null>(null);
 
-  const ORIGIN_LABELS: Record<Environment['origin'], string> = {
-    builtin: 'from .env',
-    deployment: 'from the deployment file',
-    browser: 'this browser'
-  };
+  const ORIGIN_LABELS = {
+    builtin: 'source.runtime',
+    deployment: 'environments.fromFile',
+    browser: 'environments.fromBrowser'
+  } as const satisfies Record<Environment['origin'], PlainMessageKey>;
 
   function create() {
     const id = config.createEnvironment(
-      newName.trim() || 'New environment',
+      newName.trim() || t('environments.defaultName'),
       copyActive ? config.activeEnvironmentId : undefined
     );
     switchEnvironment(id);
-    message = `Made and switched to “${config.activeEnvironment.name}”. Its settings are below.`;
+    message = t('environments.made', { name: config.activeEnvironment.name });
     creating = false;
     newName = '';
     copyActive = false;
@@ -56,7 +58,10 @@
   function duplicate(env: Environment) {
     const id = config.duplicateEnvironment(env.id);
     if (!id) return;
-    message = `Copied “${env.name}” to “${config.environmentById(id)?.name}”. The client secret was copied for this tab only; sessions and keys were not copied.`;
+    message = t('environments.copied', {
+      from: env.name,
+      to: config.environmentById(id)?.name ?? ''
+    });
   }
 
   function startRename(env: Environment) {
@@ -71,7 +76,7 @@
 
   async function remove(env: Environment) {
     confirmingDelete = null;
-    if (await deleteEnvironment(env.id)) message = `Deleted “${env.name}”.`;
+    if (await deleteEnvironment(env.id)) message = t('environments.deleted', { name: env.name });
   }
 
   function focusAndSelect(node: HTMLInputElement) {
@@ -81,10 +86,7 @@
 </script>
 
 <div id="environments" class="scroll-mt-24">
-  <Card
-    title="Environments"
-    subtitle="Each is a complete setup: server, clients, secret, scopes, options and sessions. This tab's environment is edited below."
-  >
+  <Card title={t('environment.menu')} subtitle={t('environments.subtitle')}>
     {#snippet actions()}
       <button
         type="button"
@@ -92,7 +94,7 @@
         onclick={() => (creating = !creating)}
         aria-expanded={creating}
       >
-        New environment
+        {t('environments.defaultName')}
       </button>
     {/snippet}
 
@@ -104,35 +106,36 @@
           create();
         }}
       >
-        <label class="block text-sm font-medium" for="new-environment-name">Name</label>
+        <label class="block text-sm font-medium" for="new-environment-name">
+          {t('environments.name')}
+        </label>
         <input
           id="new-environment-name"
           type="text"
           bind:value={newName}
           maxlength={MAX_ENVIRONMENT_NAME_LENGTH}
-          placeholder="Staging"
+          placeholder={t('environments.namePlaceholder')}
           autocomplete="off"
           class="border-border-control bg-bg w-full rounded-md border px-2 py-1.5 text-sm"
           use:focusAndSelect
         />
         <label class="text-fg-muted flex cursor-pointer items-center gap-2 text-xs">
           <input type="checkbox" bind:checked={copyActive} class="accent-primary h-3.5 w-3.5" />
-          Start from a copy of &ldquo;{config.activeEnvironment.name}&rdquo; instead of the built-in
-          defaults
+          {t('environments.startFromCopy', { name: config.activeEnvironment.name })}
         </label>
         <div class="flex gap-2">
           <button
             type="submit"
             class="bg-primary text-on-primary rounded-md px-3 py-1.5 text-sm font-medium"
           >
-            Create and switch
+            {t('environments.create')}
           </button>
           <button
             type="button"
             class="border-border-control text-fg-muted rounded-md border px-3 py-1.5 text-sm"
             onclick={() => (creating = false)}
           >
-            Cancel
+            {t('common.cancel')}
           </button>
         </div>
       </form>
@@ -151,7 +154,7 @@
               type="text"
               bind:value={renameDraft}
               maxlength={MAX_ENVIRONMENT_NAME_LENGTH}
-              aria-label="New name"
+              aria-label={t('environments.newName')}
               class="border-border-control bg-bg min-w-0 flex-1 rounded border px-2 py-1 text-sm"
               use:focusAndSelect
               onkeydown={(event) => {
@@ -163,11 +166,11 @@
           {:else}
             <span class="min-w-0 truncate {active ? 'font-medium' : ''}">{env.name}</span>
             <span class="border-border-control text-fg-muted rounded border px-1.5 text-[10px]">
-              {ORIGIN_LABELS[env.origin]}
+              {t(ORIGIN_LABELS[env.origin])}
             </span>
             {#if active}
               <span class="border-primary text-primary rounded border px-1.5 text-[10px]">
-                active in this tab
+                {t('environments.active')}
               </span>
             {/if}
           {/if}
@@ -179,7 +182,7 @@
                 class="text-primary hover:underline"
                 onclick={() => switchEnvironment(env.id)}
               >
-                Switch
+                {t('environments.switch')}
               </button>
             {/if}
             {#if env.origin === 'browser' && renamingId !== env.id}
@@ -188,7 +191,7 @@
                 class="text-primary hover:underline"
                 onclick={() => startRename(env)}
               >
-                Rename
+                {t('environments.rename')}
               </button>
             {/if}
             <button
@@ -196,7 +199,7 @@
               class="text-primary hover:underline"
               onclick={() => duplicate(env)}
             >
-              Duplicate
+              {t('environments.duplicate')}
             </button>
             {#if env.origin !== 'browser'}
               <button
@@ -204,10 +207,10 @@
                 class="text-primary hover:underline"
                 onclick={() => {
                   config.resetEnvironment(env.id);
-                  message = `“${env.name}” is back to its own values.`;
+                  message = t('environments.reset', { name: env.name });
                 }}
               >
-                Reset edits
+                {t('environments.resetEdits')}
               </button>
             {/if}
             {#if env.origin === 'browser'}
@@ -216,7 +219,7 @@
                 class="text-error hover:underline"
                 onclick={() => (confirmingDelete = env.id)}
               >
-                Delete
+                {t('environments.delete')}
               </button>
             {/if}
           </span>
@@ -224,9 +227,7 @@
           {#if confirmingDelete === env.id}
             <div class="border-error/40 w-full rounded-md border p-2 text-xs" role="alert">
               <p>
-                Delete &ldquo;{env.name}&rdquo;? Its settings, client secret, sessions, Backend
-                Services key and saved headers are removed from this browser. Tokens are discarded,
-                not revoked.
+                {t('environments.confirmDelete', { name: env.name })}
               </p>
               <div class="mt-2 flex gap-2">
                 <button
@@ -234,14 +235,14 @@
                   class="border-error text-error rounded border px-2 py-1"
                   onclick={() => remove(env)}
                 >
-                  Delete it
+                  {t('environments.deleteIt')}
                 </button>
                 <button
                   type="button"
                   class="border-border-control text-fg-muted rounded border px-2 py-1"
                   onclick={() => (confirmingDelete = null)}
                 >
-                  Keep it
+                  {t('environments.keepIt')}
                 </button>
               </div>
             </div>

@@ -15,6 +15,8 @@
 -->
 
 <script lang="ts">
+  import { t } from '#lib/i18n/i18n.svelte.ts';
+  import Message from '#lib/i18n/Message.svelte';
   import type { GrantedScopes, ScopeDiff } from '#lib/smart/scopes.ts';
   import { hasRealReduction } from '#lib/smart/scopes.ts';
 
@@ -26,47 +28,47 @@
 <div class="space-y-3">
   <p class="text-sm">
     {#if reduced}
-      <span class="text-warning font-medium"> You hold fewer permissions than you asked for. </span>
+      <span class="text-warning font-medium"> {t('scopes.reduced')} </span>
     {:else if diff.normalized.length > 0}
       <span class="text-success font-medium">
-        Everything you asked for was granted, with some scopes rewritten.
+        {t('scopes.grantedRewritten')}
       </span>
     {:else}
-      <span class="text-success font-medium">Everything you asked for was granted.</span>
+      <span class="text-success font-medium">{t('scopes.granted')}</span>
     {/if}
   </p>
 
   {#if source === 'access-token'}
     <p class="text-fg-muted text-xs">
-      The token response has no <code class="font-mono">scope</code>, so these are read from the
-      access token&rsquo;s own <code class="font-mono">scope</code> claim. SMART Backend Services
-      requires <code class="font-mono">scope</code> in the response.
+      <Message key="scopes.fromAccessToken" />
     </p>
   {:else if source === 'implied'}
     <p class="text-fg-muted text-xs">
-      Neither the token response nor the access token states a scope. RFC 6749 reads that as
-      &ldquo;granted exactly as requested&rdquo;, shown here unconfirmed; a 403 from the FHIR server
-      suggests otherwise.
+      {t('scopes.implied')}
     </p>
   {/if}
 
   {#if diff.dropped.length > 0}
     <div>
-      <p class="text-error text-xs font-medium">Not granted ({diff.dropped.length})</p>
+      <p class="text-error text-xs font-medium">
+        {t('scopes.dropped', { number: diff.dropped.length })}
+      </p>
       <ul class="mt-1 space-y-0.5">
         {#each diff.dropped as scope (scope.raw)}
           <li class="font-mono text-xs">{scope.raw}</li>
         {/each}
       </ul>
       <p class="text-fg-muted mt-1 text-xs">
-        Not configured for this client, declined by the user, or not supported.
+        {t('scopes.droppedNote')}
       </p>
     </div>
   {/if}
 
   {#if diff.narrowed.length > 0}
     <div>
-      <p class="text-warning text-xs font-medium">Narrowed ({diff.narrowed.length})</p>
+      <p class="text-warning text-xs font-medium">
+        {t('scopes.narrowed', { number: diff.narrowed.length })}
+      </p>
       <ul class="mt-1 space-y-0.5">
         {#each diff.narrowed as change (change.from.raw)}
           <li class="font-mono text-xs">
@@ -75,14 +77,14 @@
           </li>
         {/each}
       </ul>
-      <p class="text-fg-muted mt-1 text-xs">A real reduction in permission, not just a rewrite.</p>
+      <p class="text-fg-muted mt-1 text-xs">{t('scopes.narrowedNote')}</p>
     </div>
   {/if}
 
   {#if diff.covered.length > 0}
     <div>
       <p class="text-success text-xs font-medium">
-        Granted by a broader scope ({diff.covered.length})
+        {t('scopes.covered', { number: diff.covered.length })}
       </p>
       <ul class="mt-1 space-y-0.5">
         {#each diff.covered as change (change.from.raw)}
@@ -93,14 +95,16 @@
         {/each}
       </ul>
       <p class="text-fg-muted mt-1 text-xs">
-        The server combined these into a wider grant. You hold at least what you asked for.
+        {t('scopes.coveredNote')}
       </p>
     </div>
   {/if}
 
   {#if diff.normalized.length > 0}
     <div>
-      <p class="text-info text-xs font-medium">Rewritten ({diff.normalized.length})</p>
+      <p class="text-info text-xs font-medium">
+        {t('scopes.rewritten', { number: diff.normalized.length })}
+      </p>
       <ul class="mt-1 space-y-0.5">
         {#each diff.normalized as change (change.from.raw)}
           <li class="font-mono text-xs">
@@ -110,14 +114,16 @@
         {/each}
       </ul>
       <p class="text-fg-muted mt-1 text-xs">
-        Same permission, different syntax: SMART 1.0 scopes normalised to 2.0. Not a reduction.
+        {t('scopes.rewrittenNote')}
       </p>
     </div>
   {/if}
 
   {#if diff.added.length > 0}
     <div>
-      <p class="text-fg-muted text-xs font-medium">Added by the server ({diff.added.length})</p>
+      <p class="text-fg-muted text-xs font-medium">
+        {t('scopes.added', { number: diff.added.length })}
+      </p>
       <ul class="mt-1 space-y-0.5">
         {#each diff.added as scope (scope.raw)}
           <li class="font-mono text-xs">{scope.raw}</li>
@@ -129,7 +135,7 @@
   {#if diff.unchanged.length > 0}
     <details open>
       <summary class="text-fg-muted cursor-pointer text-xs">
-        Granted as requested ({diff.unchanged.length})
+        {t('scopes.unchanged', { number: diff.unchanged.length })}
       </summary>
       <ul class="mt-1 space-y-0.5 pl-3">
         {#each diff.unchanged as scope (scope.raw)}

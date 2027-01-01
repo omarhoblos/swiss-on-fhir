@@ -89,8 +89,3 @@ export function summariseIssues(issues: OperationOutcomeIssue[]): string {
   const text = first.diagnostics ?? first.details ?? first.code;
   return issues.length === 1 ? text : `${text} (and ${issues.length - 1} more)`;
 }
-
-export const CORS_HINT =
-  'A failure with no detail is usually a CORS or preflight problem rather than a FHIR error. ' +
-  'Every request carrying an Authorization header is preflighted, so the server must answer OPTIONS ' +
-  'without authentication and list `authorization` in Access-Control-Allow-Headers. Run Diagnostics for a targeted check.';

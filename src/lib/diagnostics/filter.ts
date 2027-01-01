@@ -14,6 +14,7 @@
  limitations under the License.
 */
 
+import type { PlainMessageKey } from '#lib/i18n/types.ts';
 import type { CheckStatus } from './types';
 
 /**
@@ -35,14 +36,14 @@ export type FilterableStatus = (typeof FILTERABLE_STATUSES)[number];
 
 export type StatusFilter = 'all' | FilterableStatus;
 
-/** Matches the wording already used in the Summary card. */
-export const STATUS_FILTER_LABELS: Record<FilterableStatus, string> = {
-  pass: 'Passed',
-  warn: 'Warnings',
-  fail: 'Failed',
-  skip: 'Skipped',
-  manual: 'Manual'
-};
+/** Message keys, matching the wording already used in the Summary card. */
+export const STATUS_FILTER_LABELS = {
+  pass: 'checks.passed',
+  warn: 'checks.warnings',
+  fail: 'checks.failed',
+  skip: 'checks.skipped',
+  manual: 'checks.manual'
+} as const satisfies Record<FilterableStatus, PlainMessageKey>;
 
 /**
  * A running check is always shown, whatever the filter.
@@ -75,7 +76,7 @@ export function countByStatus(
   return counts;
 }
 
-/** Human label for any filter value, `all` included. */
-export function filterLabel(filter: StatusFilter): string {
-  return filter === 'all' ? 'All statuses' : STATUS_FILTER_LABELS[filter];
+/** The message key naming any filter value, `all` included. */
+export function filterLabel(filter: StatusFilter): PlainMessageKey {
+  return filter === 'all' ? 'checks.allStatuses' : STATUS_FILTER_LABELS[filter];
 }

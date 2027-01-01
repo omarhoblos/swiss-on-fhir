@@ -193,7 +193,7 @@ test.describe('importing', () => {
     );
     await expect(page.getByText(/retiredThing/)).toBeVisible();
     await page.getByRole('button', { name: 'Apply to Default' }).click();
-    await expect(page.getByText('Applied 1 setting(s) to “Default”.')).toBeVisible();
+    await expect(page.getByText('Applied 1 setting to “Default”.')).toBeVisible();
     await expect(page.locator('#config-clientId')).toHaveValue('from-3-1');
   });
 

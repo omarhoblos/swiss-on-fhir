@@ -22,13 +22,7 @@ vi.mock('#lib/http/log.svelte.ts', () => ({
   exchangeLog: { record: vi.fn(), environmentNow: () => 'default' }
 }));
 
-import {
-  fhirBaseOf,
-  readServerName,
-  requestBaseOf,
-  requestTitle,
-  serverNameFrom
-} from './server-name';
+import { fhirBaseOf, readServerName, requestBaseOf, serverNameFrom } from './server-name';
 
 describe('serverNameFrom', () => {
   it('uses the software name and version over the title', () => {
@@ -72,13 +66,6 @@ describe('serverNameFrom', () => {
     const long = serverNameFrom({ software: { name: 'x'.repeat(500) } })!;
     expect(long).toHaveLength(120);
     expect(long.endsWith('…')).toBe(true);
-  });
-});
-
-describe('requestTitle', () => {
-  it('names the server, or is just Request', () => {
-    expect(requestTitle('Acme FHIR 7.4.0')).toBe('Request to server: Acme FHIR 7.4.0');
-    expect(requestTitle(null)).toBe('Request');
   });
 });
 

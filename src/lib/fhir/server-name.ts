@@ -49,11 +49,6 @@ export function serverNameFrom(capabilityStatement: unknown): string | null {
   return found.length > MAX_NAME_LENGTH ? `${found.slice(0, MAX_NAME_LENGTH - 1)}…` : found;
 }
 
-/** The Request card's title for a server name, or plain "Request" without one. */
-export function requestTitle(serverName: string | null): string {
-  return serverName ? `Request to server: ${serverName}` : 'Request';
-}
-
 /**
  * The FHIR base of an absolute URL typed into the request bar: everything
  * before the first part that is a resource type, an operation, a `_` path
